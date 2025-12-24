@@ -30,7 +30,7 @@ const [isSearchbarOpen, setIsSearchbarOpen] = useState(false);
 
   const navItems = [
     { name: 'Home', href: '/' },
-    { name: 'Shop', href: '/shop', hasDropdown: true },
+    // { name: 'Shop', href: '/shop'},
     { name: 'New Arrivals', href: '/new-arrivals' },
     { name: 'T-Shirt', href: '/t-shirt' },
     { name: 'Hoodie', href: '/hoodie' },
@@ -114,7 +114,7 @@ const [isSearchbarOpen, setIsSearchbarOpen] = useState(false);
         {/* Desktop Navigation bar - No border */}
         <nav className="hidden md:block">
           <ul className="flex items-center justify-center gap-8">
-            {navItems.slice(2).map((item) => (
+            {navItems.slice(1).map((item) => (
               <li key={item.name}>
                 <Link
                   href={item.href}
@@ -171,23 +171,6 @@ const [isSearchbarOpen, setIsSearchbarOpen] = useState(false);
                     onClick={() => setIsMenuOpen(false)}
                   >
                     <span>{item.name}</span>
-                    {item.hasDropdown && (
-                      <svg 
-                        width="12" 
-                        height="12" 
-                        viewBox="0 0 12 12" 
-                        fill="none" 
-                        className="text-gray-400"
-                      >
-                        <path 
-                          d="M3 4.5L6 7.5L9 4.5" 
-                          stroke="currentColor" 
-                          strokeWidth="1.5" 
-                          strokeLinecap="round" 
-                          strokeLinejoin="round"
-                        />
-                      </svg>
-                    )}
                   </Link>
                 </li>
               ))}
