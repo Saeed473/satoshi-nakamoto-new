@@ -1,0 +1,257 @@
+'use client'
+import { Product } from "@/data/product";
+import { useState } from "react";
+
+interface ProductDetailPageProps {
+  product: Product;
+  onClose: () => void;
+}
+
+const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, onClose }) => {
+  const [quantity, setQuantity] = useState(1);
+  const [selectedSize, setSelectedSize] = useState('');
+  const [activeAccordion, setActiveAccordion] = useState<'description' | 'additional' | null>(null);
+
+  const decreaseQuantity = () => {
+    if (quantity > 1) setQuantity(quantity - 1);
+  };
+
+  const increaseQuantity = () => {
+    setQuantity(quantity + 1);
+  };
+
+  const handleAddToCart = () => {
+    if (product.sizes && product.sizes.length > 0 && !selectedSize) {
+      alert('Please select a size');
+      return;
+    }
+    console.log('Added to cart:', { product, quantity, selectedSize });
+    alert('Product added to cart!');
+  };
+
+  const toggleAccordion = (section: 'description' | 'additional') => {
+    setActiveAccordion(activeAccordion === section ? null : section);
+  };
+
+  return (
+    <div className="w-full bg-white">
+      <div className="mx-auto px-4 sm:px-6 lg:px-16 py-8 lg:py-12">
+        {/* Product Section */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-20">
+          {/* Left - Images */}
+          <div className="space-y-0">
+            <div className="bg-gray-50 overflow-hidden relative group">
+              <img 
+                src={product.image} 
+                alt={product.name}
+                className="w-full h-auto object-cover"
+              />
+            </div>
+            {product.image2 && (
+              <div className="bg-gray-50 overflow-hidden">
+                <img 
+                  src={product.image2} 
+                  alt={`${product.name} - alternate view`}
+                  className="w-full h-auto object-cover"
+                />
+              </div>
+            )}
+          </div>
+
+          {/* Right - Product Info */}
+          <div className="space-y-6">
+            {/* Breadcrumb */}
+            <div className="flex items-center gap-2 text-sm text-gray-400">
+              <button onClick={onClose} className="hover:text-gray-600 cursor-pointer transition-colors">
+                Home
+              </button>
+              <span>/</span>
+              <span className="hover:text-gray-600 cursor-pointer transition-colors">T-Shirt</span>
+              <span>/</span>
+              <span className="text-gray-900">{product.name}</span>
+            </div>
+
+            {/* Product Title */}
+            <h1 className="text-3xl lg:text-4xl font-normal text-gray-900 tracking-tight leading-tight uppercase">
+              {product.name}
+            </h1>
+
+            {/* Price */}
+            <div className="flex items-center">
+              <span className="text-2xl text-gray-900 font-normal">
+                ${product.price.toFixed(2)}
+              </span>
+            </div>
+
+            {/* Size Selection */}
+            {product.sizes && product.sizes.length > 0 && (
+              <div className="pt-2">
+                <label className="block text-sm font-normal text-gray-900 mb-4">
+                  Size
+                </label>
+                <div className="flex flex-wrap gap-3">
+                  {product.sizes.map((size) => (
+                    <button
+                      key={size}
+                      onClick={() => setSelectedSize(size)}
+                      className={`px-6 py-2.5 border text-sm font-normal transition-all min-w-22.5 ${
+                        selectedSize === size
+                          ? 'border-gray-900 bg-white text-gray-900'
+                          : 'border-gray-300 bg-white text-gray-600 hover:border-gray-400'
+                      }`}
+                    >
+                      {size}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Quantity Selector */}
+            <div className="flex items-center border border-gray-300 bg-white w-fit">
+              <button
+                onClick={decreaseQuantity}
+                className="px-5 py-3 hover:bg-gray-50 transition-colors text-gray-600 text-base font-light"
+                aria-label="Decrease quantity"
+              >
+                −
+              </button>
+              <span className="px-6 py-3 border-l border-r border-gray-300 text-center min-w-15 text-gray-900 font-normal text-base">
+                {quantity}
+              </span>
+              <button
+                onClick={increaseQuantity}
+                className="px-5 py-3 hover:bg-gray-50 transition-colors text-gray-600 text-base font-light"
+                aria-label="Increase quantity"
+              >
+                +
+              </button>
+            </div>
+
+            {/* Add to Cart Button */}
+            <button 
+              onClick={handleAddToCart}
+              className="w-full bg-gray-900 text-white py-3 px-8 hover:bg-gray-800 transition-all duration-200 text-sm font-medium tracking-wide"
+            >
+              Add to cart
+            </button>
+
+            {/* Buy Now Button */}
+            <button 
+              onClick={handleAddToCart}
+              className="w-full border-2 border-gray-900 text-gray-900 py-3 px-8 hover:bg-gray-900 hover:text-white transition-all duration-200 text-sm font-medium tracking-wide"
+            >
+              Buy Now
+            </button>
+
+            {/* Add to Wishlist */}
+            <button className="w-full bg-gray-100 text-gray-600 py-3 px-8 hover:bg-gray-200 transition-all duration-200 text-sm font-normal flex items-center justify-center gap-2">
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+              </svg>
+              Add to wishlist
+            </button>
+
+            {/* Accordion - Description */}
+            {product.description && (
+              <div className="border-t border-gray-200">
+                <button
+                  onClick={() => toggleAccordion('description')}
+                  className="w-full flex items-center justify-between text-left py-5 group"
+                >
+                  <span className="text-base font-normal text-gray-900">Description</span>
+                  <span className={`text-2xl text-gray-400 font-light leading-none transition-transform duration-300 ${
+                    activeAccordion === 'description' ? 'rotate-180' : ''
+                  }`}>
+                    +
+                  </span>
+                </button>
+                <div className={`overflow-hidden transition-all duration-300 ease-in-out ${
+                  activeAccordion === 'description' ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'
+                }`}>
+                  <div className="pb-5">
+                    <ul className="space-y-2.5 text-sm text-gray-600 leading-relaxed">
+                      {product.description.split('\n').map((line, index) => (
+                        line.trim() && (
+                          <li key={index} className="flex items-start gap-3">
+                            <span className="mt-2 w-1.5 h-1.5 bg-gray-900 rounded-full shrink-0"></span>
+                            <span>{line.trim()}</span>
+                          </li>
+                        )
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Accordion - Additional Information */}
+            {product.additionalInfo && (
+              <div className="border-t border-gray-200">
+                <button
+                  onClick={() => toggleAccordion('additional')}
+                  className="w-full flex items-center justify-between text-left py-5 group"
+                >
+                  <span className="text-base font-normal text-gray-900">Additional information</span>
+                  <span className={`text-2xl text-gray-400 font-light leading-none transition-transform duration-300 ${
+                    activeAccordion === 'additional' ? 'rotate-180' : ''
+                  }`}>
+                    +
+                  </span>
+                </button>
+                <div className={`overflow-hidden transition-all duration-300 ease-in-out ${
+                  activeAccordion === 'additional' ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'
+                }`}>
+                  <div className="pb-5">
+                    <div className="flex border-t border-gray-200">
+                      <div className="w-32 py-4 text-sm font-normal text-gray-900 bg-gray-50 px-6">
+                        SIZE
+                      </div>
+                      <div className="flex-1 py-4 text-sm text-gray-600 px-6">
+                        {product.sizes ? product.sizes.join(', ') : product.additionalInfo}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Product Features Section */}
+        <div className=" border-t mt-10">
+        <div className="w-full flext justify-center mt-10">
+          <ul className="space-y-3 text-gray-600">
+            <li className="flex items-start gap-3">
+              <span className="mt-2 w-1.5 h-1.5 bg-gray-900 rounded-full shrink-0"></span>
+              <span className="text-base">Inspired by Satoshi's legacy</span>
+            </li>
+            <li className="flex items-start gap-3">
+              <span className="mt-2 w-1.5 h-1.5 bg-gray-900 rounded-full shrink-0"></span>
+              <span className="text-base">Sleek, future-forward style</span>
+            </li>
+            <li className="flex items-start gap-3">
+              <span className="mt-2 w-1.5 h-1.5 bg-gray-900 rounded-full shrink-0"></span>
+              <span className="text-base">Ultra-soft feel for daily wear</span>
+            </li>
+            <li className="flex items-start gap-3">
+              <span className="mt-2 w-1.5 h-1.5 bg-gray-900 rounded-full shrink-0"></span>
+              <span className="text-base">Discreet blockchain touches</span>
+            </li>
+            <li className="flex items-start gap-3">
+              <span className="mt-2 w-1.5 h-1.5 bg-gray-900 rounded-full shrink-0"></span>
+              <span className="text-base">Tailored for movement and ease</span>
+            </li>
+            <li className="flex items-start gap-3">
+              <span className="mt-2 w-1.5 h-1.5 bg-gray-900 rounded-full shrink-0"></span>
+              <span className="text-base">Made to outlast trends</span>
+            </li>
+          </ul>
+        </div>
+        </div>
+      </div>
+      </div>
+  );
+};
+
+export default ProductDetailPage;

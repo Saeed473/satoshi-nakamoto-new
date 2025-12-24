@@ -1,4 +1,4 @@
-"use client"
+'use client'
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 
@@ -26,6 +26,109 @@ const CheckoutPage: React.FC = () => {
   const [showCoupons, setShowCoupons] = useState(false);
   const [addNote, setAddNote] = useState(false);
   const [showPayPalOptions, setShowPayPalOptions] = useState(true);
+  const [errors, setErrors] = useState<{[key: string]: string}>({});
+  const [touched, setTouched] = useState<{[key: string]: boolean}>({});
+
+  const validateEmail = (email: string) => {
+    const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return regex.test(email);
+  };
+
+  const validatePhone = (phone: string) => {
+    const regex = /^[\d\s\-\(\)]+$/;
+    return phone.length === 0 || regex.test(phone);
+  };
+
+  const validateZipCode = (zip: string) => {
+    const regex = /^\d{5}(-\d{4})?$/;
+    return regex.test(zip);
+  };
+
+  const handleBlur = (field: string) => {
+    setTouched(prev => ({ ...prev, [field]: true }));
+    validateField(field);
+  };
+
+  const validateField = (field: string) => {
+    const newErrors = { ...errors };
+
+    switch (field) {
+      case 'email':
+        if (!email) {
+          newErrors.email = 'Email is required';
+        } else if (!validateEmail(email)) {
+          newErrors.email = 'Please enter a valid email address';
+        } else {
+          delete newErrors.email;
+        }
+        break;
+      case 'firstName':
+        if (!firstName) {
+          newErrors.firstName = 'First name is required';
+        } else {
+          delete newErrors.firstName;
+        }
+        break;
+      case 'lastName':
+        if (!lastName) {
+          newErrors.lastName = 'Last name is required';
+        } else {
+          delete newErrors.lastName;
+        }
+        break;
+      case 'address':
+        if (!address) {
+          newErrors.address = 'Address is required';
+        } else {
+          delete newErrors.address;
+        }
+        break;
+      case 'city':
+        if (!city) {
+          newErrors.city = 'City is required';
+        } else {
+          delete newErrors.city;
+        }
+        break;
+      case 'zipCode':
+        if (!zipCode) {
+          newErrors.zipCode = 'ZIP code is required';
+        } else if (!validateZipCode(zipCode)) {
+          newErrors.zipCode = 'Please enter a valid ZIP code';
+        } else {
+          delete newErrors.zipCode;
+        }
+        break;
+      case 'phone':
+        if (phone && !validatePhone(phone)) {
+          newErrors.phone = 'Please enter a valid phone number';
+        } else {
+          delete newErrors.phone;
+        }
+        break;
+    }
+
+    setErrors(newErrors);
+  };
+
+  const handleSubmit = () => {
+    const fieldsToValidate = ['email', 'firstName', 'lastName', 'address', 'city', 'zipCode', 'phone'];
+    const newTouched: {[key: string]: boolean} = {};
+    
+    fieldsToValidate.forEach(field => {
+      newTouched[field] = true;
+    });
+    
+    setTouched(newTouched);
+    
+    fieldsToValidate.forEach(field => {
+      validateField(field);
+    });
+
+    if (Object.keys(errors).length === 0 && email && firstName && lastName && address && city && zipCode) {
+      alert('Order placed successfully!');
+    }
+  };
 
   const orderItem: OrderItem = {
     id: '1',
@@ -40,7 +143,7 @@ const CheckoutPage: React.FC = () => {
     <div className="min-h-screen bg-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header */}
-        <h1 className="text-5xl font-normal text-center mb-20 mt-8 text-gray-900">
+        <h1 className="text-4xl font-normal text-center mb-12 text-gray-900">
           Checkout
         </h1>
 
@@ -53,11 +156,11 @@ const CheckoutPage: React.FC = () => {
                 Express Checkout
               </h2>
               <div className="grid grid-cols-2 gap-3">
-                <button className="bg-[#FFC439] hover:bg-[#f5b835] text-[#003087] font-medium py-3 px-4 rounded flex items-center justify-center transition">
+                <button className="bg-[#FFC439] hover:bg-[#f5b835] text-[#003087] font-medium rounded flex items-center justify-center transition">
                   <span className="font-bold text-lg">Pay</span>
                   <span className="font-bold text-lg text-[#009cde]">Pal</span>
                 </button>
-                <button className="bg-[#FFC439] hover:bg-[#f5b835] text-[#003087] font-medium py-3 px-4 rounded flex items-center justify-center gap-1 transition">
+                <button className="bg-[#FFC439] hover:bg-[#f5b835] text-[#003087] font-medium py-2 rounded flex items-center justify-center gap-1 transition">
                   <span className="text-[#009cde] font-bold text-lg">P</span>
                   <span className="text-sm">Pay Later</span>
                 </button>
@@ -80,9 +183,20 @@ const CheckoutPage: React.FC = () => {
                 type="email"
                 placeholder="Email address"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-4 py-3 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-gray-400 text-base"
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (touched.email) validateField('email');
+                }}
+                onBlur={() => handleBlur('email')}
+                className={`w-full px-4 py-2 border rounded focus:outline-none focus:ring-1 text-base ${
+                  touched.email && errors.email 
+                    ? 'border-red-500 focus:ring-red-500' 
+                    : 'border-gray-300 focus:ring-gray-400'
+                }`}
               />
+              {touched.email && errors.email && (
+                <p className="text-red-500 text-sm mt-1">{errors.email}</p>
+              )}
               <p className="text-xs text-gray-500 mt-2">
                 You are currently checking out as a guest.
               </p>
@@ -106,7 +220,7 @@ const CheckoutPage: React.FC = () => {
                   <select
                     value={country}
                     onChange={(e) => setCountry(e.target.value)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded appearance-none focus:outline-none focus:ring-1 focus:ring-gray-400 text-base bg-white"
+                    className="w-full px-4 py-2 border border-gray-300 rounded appearance-none focus:outline-none focus:ring-1 focus:ring-gray-400 text-base bg-white"
                   >
                     <option>United States (US)</option>
                   </select>
@@ -115,20 +229,46 @@ const CheckoutPage: React.FC = () => {
 
                 {/* First and Last Name */}
                 <div className="grid grid-cols-2 gap-4">
-                  <input
-                    type="text"
-                    placeholder="First name"
-                    value={firstName}
-                    onChange={(e) => setFirstName(e.target.value)}
-                    className="px-4 py-3 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-gray-400 text-base"
-                  />
-                  <input
-                    type="text"
-                    placeholder="Last name"
-                    value={lastName}
-                    onChange={(e) => setLastName(e.target.value)}
-                    className="px-4 py-3 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-gray-400 text-base"
-                  />
+                  <div>
+                    <input
+                      type="text"
+                      placeholder="First name"
+                      value={firstName}
+                      onChange={(e) => {
+                        setFirstName(e.target.value);
+                        if (touched.firstName) validateField('firstName');
+                      }}
+                      onBlur={() => handleBlur('firstName')}
+                      className={`w-full px-4 py-2 border rounded focus:outline-none focus:ring-1 text-base ${
+                        touched.firstName && errors.firstName 
+                          ? 'border-red-500 focus:ring-red-500' 
+                          : 'border-gray-300 focus:ring-gray-400'
+                      }`}
+                    />
+                    {touched.firstName && errors.firstName && (
+                      <p className="text-red-500 text-sm mt-1">{errors.firstName}</p>
+                    )}
+                  </div>
+                  <div>
+                    <input
+                      type="text"
+                      placeholder="Last name"
+                      value={lastName}
+                      onChange={(e) => {
+                        setLastName(e.target.value);
+                        if (touched.lastName) validateField('lastName');
+                      }}
+                      onBlur={() => handleBlur('lastName')}
+                      className={`w-full px-4 py-2 border rounded focus:outline-none focus:ring-1 text-base ${
+                        touched.lastName && errors.lastName 
+                          ? 'border-red-500 focus:ring-red-500' 
+                          : 'border-gray-300 focus:ring-gray-400'
+                      }`}
+                    />
+                    {touched.lastName && errors.lastName && (
+                      <p className="text-red-500 text-sm mt-1">{errors.lastName}</p>
+                    )}
+                  </div>
                 </div>
 
                 {/* Company */}
@@ -137,17 +277,30 @@ const CheckoutPage: React.FC = () => {
                   placeholder="Company (optional)"
                   value={company}
                   onChange={(e) => setCompany(e.target.value)}
-                  className="w-full px-4 py-3 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-gray-400 text-base"
+                  className="w-full px-4 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-gray-400 text-base"
                 />
 
                 {/* Address */}
-                <input
-                  type="text"
-                  placeholder="Address"
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  className="w-full px-4 py-3 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-gray-400 text-base"
-                />
+                <div>
+                  <input
+                    type="text"
+                    placeholder="Address"
+                    value={address}
+                    onChange={(e) => {
+                      setAddress(e.target.value);
+                      if (touched.address) validateField('address');
+                    }}
+                    onBlur={() => handleBlur('address')}
+                    className={`w-full px-4 py-2 border rounded focus:outline-none focus:ring-1 text-base ${
+                      touched.address && errors.address 
+                        ? 'border-red-500 focus:ring-red-500' 
+                        : 'border-gray-300 focus:ring-gray-400'
+                    }`}
+                  />
+                  {touched.address && errors.address && (
+                    <p className="text-red-500 text-sm mt-1">{errors.address}</p>
+                  )}
+                </div>
 
                 {/* Add apartment link */}
                 <button className="text-sm text-gray-600 hover:text-gray-900 text-left">
@@ -156,21 +309,34 @@ const CheckoutPage: React.FC = () => {
 
                 {/* City and State */}
                 <div className="grid grid-cols-2 gap-4">
-                  <input
-                    type="text"
-                    placeholder="City"
-                    value={city}
-                    onChange={(e) => setCity(e.target.value)}
-                    className="px-4 py-3 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-gray-400 text-base"
-                  />
+                  <div>
+                    <input
+                      type="text"
+                      placeholder="City"
+                      value={city}
+                      onChange={(e) => {
+                        setCity(e.target.value);
+                        if (touched.city) validateField('city');
+                      }}
+                      onBlur={() => handleBlur('city')}
+                      className={`w-full px-4 py-2 border rounded focus:outline-none focus:ring-1 text-base ${
+                        touched.city && errors.city 
+                          ? 'border-red-500 focus:ring-red-500' 
+                          : 'border-gray-300 focus:ring-gray-400'
+                      }`}
+                    />
+                    {touched.city && errors.city && (
+                      <p className="text-red-500 text-sm mt-1">{errors.city}</p>
+                    )}
+                  </div>
                   <div className="relative">
-                    <label className="block text-xs text-gray-600 mb-1">
+                    {/* <label className="block text-xs text-gray-600 mb-1">
                       State
-                    </label>
+                    </label> */}
                     <select
                       value={state}
                       onChange={(e) => setState(e.target.value)}
-                      className="w-full px-4 py-3 border border-gray-300 rounded appearance-none focus:outline-none focus:ring-1 focus:ring-gray-400 text-base bg-white"
+                      className="w-full px-4 py-2 border border-gray-300 rounded appearance-none focus:outline-none focus:ring-1 focus:ring-gray-400 text-base bg-white"
                     >
                       <option>California</option>
                     </select>
@@ -180,20 +346,46 @@ const CheckoutPage: React.FC = () => {
 
                 {/* ZIP and Phone */}
                 <div className="grid grid-cols-2 gap-4">
-                  <input
-                    type="text"
-                    placeholder="ZIP Code"
-                    value={zipCode}
-                    onChange={(e) => setZipCode(e.target.value)}
-                    className="px-4 py-3 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-gray-400 text-base"
-                  />
-                  <input
-                    type="tel"
-                    placeholder="Phone"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    className="px-4 py-3 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-gray-400 text-base"
-                  />
+                  <div>
+                    <input
+                      type="text"
+                      placeholder="ZIP Code"
+                      value={zipCode}
+                      onChange={(e) => {
+                        setZipCode(e.target.value);
+                        if (touched.zipCode) validateField('zipCode');
+                      }}
+                      onBlur={() => handleBlur('zipCode')}
+                      className={`w-full px-4 py-2 border rounded focus:outline-none focus:ring-1 text-base ${
+                        touched.zipCode && errors.zipCode 
+                          ? 'border-red-500 focus:ring-red-500' 
+                          : 'border-gray-300 focus:ring-gray-400'
+                      }`}
+                    />
+                    {touched.zipCode && errors.zipCode && (
+                      <p className="text-red-500 text-sm mt-1">{errors.zipCode}</p>
+                    )}
+                  </div>
+                  <div>
+                    <input
+                      type="tel"
+                      placeholder="Phone"
+                      value={phone}
+                      onChange={(e) => {
+                        setPhone(e.target.value);
+                        if (touched.phone) validateField('phone');
+                      }}
+                      onBlur={() => handleBlur('phone')}
+                      className={`w-full px-4 py-2 border rounded focus:outline-none focus:ring-1 text-base ${
+                        touched.phone && errors.phone 
+                          ? 'border-red-500 focus:ring-red-500' 
+                          : 'border-gray-300 focus:ring-gray-400'
+                      }`}
+                    />
+                    {touched.phone && errors.phone && (
+                      <p className="text-red-500 text-sm mt-1">{errors.phone}</p>
+                    )}
+                  </div>
                 </div>
 
                 {/* Checkbox */}
@@ -261,17 +453,17 @@ const CheckoutPage: React.FC = () => {
                 {/* PayPal Expanded Options */}
                 {showPayPalOptions && (
                   <div className="bg-gray-50 p-4 space-y-3">
-                    <button className="w-full bg-[#FFC439] hover:bg-[#f5b835] text-[#003087] font-medium py-3 px-4 rounded transition flex items-center justify-center">
+                    <button className="w-full bg-[#FFC439] hover:bg-[#f5b835] text-[#003087] font-medium py-2 px-4 rounded transition flex items-center justify-center">
                       <span className="font-bold text-lg text-[#003087]">Pay</span>
                       <span className="font-bold text-lg text-[#009cde]">Pal</span>
                     </button>
                     
-                    <button className="w-full bg-[#FFC439] hover:bg-[#f5b835] text-[#003087] font-medium py-3 px-4 rounded transition flex items-center justify-center gap-1">
+                    <button className="w-full bg-[#FFC439] hover:bg-[#f5b835] text-[#003087] font-medium py-2 px-4 rounded transition flex items-center justify-center gap-1">
                       <span className="text-[#009cde] font-bold text-lg">P</span>
                       <span className="text-sm font-medium">Pay Later</span>
                     </button>
                     
-                    <button className="w-full bg-[#353A3F] hover:bg-[#2a2e32] text-white font-medium py-3 px-4 rounded transition flex items-center justify-center gap-2">
+                    <button className="w-full bg-[#353A3F] hover:bg-[#2a2e32] text-white font-medium py-2 px-4 rounded transition flex items-center justify-center gap-2">
                       <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                         <rect x="3" y="7" width="18" height="13" rx="2" />
                         <path d="M3 11h18" />
@@ -305,7 +497,7 @@ const CheckoutPage: React.FC = () => {
               {addNote && (
                 <textarea
                   placeholder="Notes about your order, e.g. special notes for delivery."
-                  className="w-full mt-4 px-4 py-3 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-gray-400 text-base resize-none"
+                  className="w-full mt-4 px-4 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-gray-400 text-base resize-none"
                   rows={5}
                 />
               )}
@@ -323,7 +515,10 @@ const CheckoutPage: React.FC = () => {
               <button className="text-sm text-gray-600 hover:text-gray-900 flex items-center gap-2">
                 <span>←</span> Return to Cart
               </button>
-              <button className="bg-black text-white px-12 py-4 rounded hover:bg-gray-800 transition font-normal text-base">
+              <button 
+                onClick={handleSubmit}
+                className="bg-black text-white px-12 py-4 rounded hover:bg-gray-800 transition font-normal text-base"
+              >
                 Place Order
               </button>
             </div>
@@ -361,7 +556,7 @@ const CheckoutPage: React.FC = () => {
               {/* Add Coupons */}
               <button
                 onClick={() => setShowCoupons(!showCoupons)}
-                className="w-full flex items-center justify-between py-3 border-t border-b border-gray-200 text-sm text-gray-700 mb-6"
+                className="w-full flex items-center justify-between py-2 border-t border-b border-gray-200 text-sm text-gray-700 mb-6"
               >
                 <span>Add coupons</span>
                 <ChevronDown className={`w-5 h-5 transition-transform ${showCoupons ? 'rotate-180' : ''}`} />
