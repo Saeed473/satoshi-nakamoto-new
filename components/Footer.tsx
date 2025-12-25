@@ -16,7 +16,7 @@ const Footer: React.FC = () => {
 
   return (
     <footer className="w-full bg-black text-white py-8 md:py-16">
-      <div className="max-w-7xl mx-auto px-6 md:px-8">
+      <div className="mx-auto px-6 md:px-8">
         {/* Top border line */}
         <div className="border-t border-white mb-8 md:mb-16"></div>
 
