@@ -1,13 +1,27 @@
 'use client'
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { QuickViewModal } from "@/modal/QuickViewModal";
+import CartSidebar from "@/components/CartSidebar";
 import { useRouter } from "next/navigation";
 import { Product, products } from "@/data/product";
+import { 
+  getCartFromStorage, 
+  addToCart, 
+  updateCartItemQuantity, 
+  removeFromCart,
+  CartItem 
+} from "@/utils/cartUtils";
 
 const SatoshiCollection: React.FC = () => {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const router = useRouter();
+
+  useEffect(() => {
+    setCartItems(getCartFromStorage());
+  }, []);
 
   const openQuickView = (product: Product) => {
     setSelectedProduct(product);
@@ -17,6 +31,24 @@ const SatoshiCollection: React.FC = () => {
   const closeQuickView = () => {
     setIsModalOpen(false);
     setSelectedProduct(null);
+  };
+
+  const handleAddToCart = (item: CartItem) => {
+    const updatedCart = addToCart(item);
+    setCartItems(updatedCart);
+    setCartOpen(true); // Auto-open cart sidebar
+  };
+
+  // Handle update quantity
+  const handleUpdateQuantity = (id: number, size: string | undefined, newQuantity: number) => {
+    const updatedCart = updateCartItemQuantity(id, size, newQuantity);
+    setCartItems(updatedCart);
+  };
+
+  // Handle remove item
+  const handleRemoveItem = (id: number, size: string | undefined) => {
+    const updatedCart = removeFromCart(id, size);
+    setCartItems(updatedCart);
   };
 
   const handleProductClick = (productId: number) => {
@@ -137,11 +169,21 @@ const SatoshiCollection: React.FC = () => {
         </div>
       </div>
 
-      {/* Quick View Modal */}
+      {/* Quick View Modal - FIXED: Added onAddToCart prop */}
       <QuickViewModal 
         product={selectedProduct}
         isOpen={isModalOpen}
         onClose={closeQuickView}
+        onAddToCart={handleAddToCart}
+      />
+
+      {/* Cart Sidebar - ADDED */}
+      <CartSidebar
+        isOpen={cartOpen}
+        onClose={() => setCartOpen(false)}
+        cartItems={cartItems}
+        onUpdateQuantity={handleUpdateQuantity}
+        onRemoveItem={handleRemoveItem}
       />
     </div>
   );

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import HoverCloseButton from '@/components/HoverCloseButton';
 
 interface Product {
@@ -10,23 +10,60 @@ interface Product {
   sizes?: string[];
 }
 
+interface CartItem extends Product {
+  quantity: number;
+  selectedSize?: string;
+}
+
 interface QuickViewModalProps {
   product: Product | null;
   isOpen: boolean;
   onClose: () => void;
+  onAddToCart: (item: CartItem) => void;
 }
 
-export const QuickViewModal: React.FC<QuickViewModalProps> = ({ product, isOpen, onClose }) => {
+export const QuickViewModal: React.FC<QuickViewModalProps> = ({ product, isOpen, onClose, onAddToCart }) => {
   const [quantity, setQuantity] = useState(1);
   const [selectedSize, setSelectedSize] = useState<string>('');
+
+  // Reset state when modal opens
+  useEffect(() => {
+    if (isOpen && product) {
+      setQuantity(1);
+      setSelectedSize('');
+    }
+  }, [isOpen, product]);
 
   if (!isOpen || !product) return null;
 
   const incrementQuantity = () => setQuantity(prev => prev + 1);
   const decrementQuantity = () => setQuantity(prev => prev > 1 ? prev - 1 : 1);
 
+  const handleAddToCart = () => {
+    // Validate size selection if product has sizes
+    if (product.sizes && !selectedSize) {
+      alert('Please select a size');
+      return;
+    }
+
+    const cartItem: CartItem = {
+      ...product,
+      quantity,
+      selectedSize: selectedSize || undefined
+    };
+
+    onAddToCart(cartItem);
+    onClose();
+  };
+
+  const handleBackdropClick = (e: React.MouseEvent) => {
+  if (e.target === e.currentTarget) {
+    onClose();
+  }
+};
+
   return (
-    <div className="fixed inset-0 bg-stone-300/50 z-50 flex items-center justify-center p-2 sm:p-4" onClick={onClose}>
+    <div className="fixed inset-0 bg-stone-300/50 z-50 flex items-center justify-center p-2 sm:p-4" onClick={handleBackdropClick}>
       <div className="bg-white rounded-sm w-full max-w-[95vw] sm:max-w-[90vw] md:max-w-237.5 max-h-[90vh] sm:max-h-[85vh] overflow-hidden flex flex-col md:flex-row shadow-2xl" onClick={(e) => e.stopPropagation()}>
         {/* Product Image */}
         <div className="w-full md:w-[50%] h-[45vh] sm:h-[50vh] md:h-auto bg-gray-50 relative flex items-center justify-center shrink-0">
@@ -113,7 +150,11 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({ product, isOpen,
 
           {/* Buttons */}
           <div className="space-y-2.5 sm:space-y-3">
-            <button className="w-full py-3 sm:py-3.5 bg-[#3d3d3d] text-white text-sm sm:text-[15px] font-normal hover:bg-[#2d2d2d] transition-colors tracking-wide" style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif' }}>
+            <button 
+              onClick={handleAddToCart}
+              className="w-full py-3 sm:py-3.5 bg-[#3d3d3d] text-white text-sm sm:text-[15px] font-normal hover:bg-[#2d2d2d] transition-colors tracking-wide" 
+              style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif' }}
+            >
               Add to cart
             </button>
             <button className="w-full py-3 sm:py-3.5 border border-black text-black text-sm sm:text-[15px] font-normal hover:bg-black hover:text-white transition-colors tracking-wide" style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif' }}>

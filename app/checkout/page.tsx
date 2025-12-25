@@ -1,6 +1,8 @@
 'use client'
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
+import path from 'path';
+import Link from 'next/link';
 
 interface OrderItem {
   id: string;
@@ -512,9 +514,12 @@ const CheckoutPage: React.FC = () => {
 
             {/* Action Buttons */}
             <div className="flex items-center justify-between">
-              <button className="text-sm text-gray-600 hover:text-gray-900 flex items-center gap-2">
+              <Link href={'/cart'}>
+               <button className="text-sm text-gray-600 hover:text-gray-900 flex items-center gap-2 cursor-pointer">
                 <span>←</span> Return to Cart
               </button>
+              </Link>
+             
               <button 
                 onClick={handleSubmit}
                 className="bg-black text-white px-12 py-4 rounded hover:bg-gray-800 transition font-normal text-base"
@@ -554,13 +559,47 @@ const CheckoutPage: React.FC = () => {
               </div>
 
               {/* Add Coupons */}
-              <button
-                onClick={() => setShowCoupons(!showCoupons)}
-                className="w-full flex items-center justify-between py-2 border-t border-b border-gray-200 text-sm text-gray-700 mb-6"
-              >
-                <span>Add coupons</span>
-                <ChevronDown className={`w-5 h-5 transition-transform ${showCoupons ? 'rotate-180' : ''}`} />
-              </button>
+               <div className="mb-6">
+                <button
+                  onClick={() => setShowCoupons(prev => !prev)}
+                  className="w-full flex items-center justify-between text-left cursor-pointer">
+                     <span className="text-[15px] text-gray-600">Add coupons</span>
+                   <svg
+                       className="w-4 h-4 text-gray-400"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                       strokeWidth={2}>
+                   {showCoupons ? (
+                        <path
+                        strokeLinecap="round"
+                         strokeLinejoin="round"
+                         d="M19 15l-7-7-7 7"
+                       />
+                       ) : (
+                          <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M5 9l7 7 7-7"
+                           />
+                       )}
+                  </svg>
+                  </button>         
+                  {showCoupons && (
+                    <div className="mt-4 animate-slideDown">
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          placeholder="Enter code"
+                          className="flex-1 px-4 py-3 border border-gray-300 text-[14px] text-gray-700 focus:outline-none focus:border-gray-400 placeholder:text-gray-400"
+                        />
+                        <button className="px-8 bg-black text-white text-[14px] font-medium hover:bg-gray-800 transition-colors">
+                          Apply
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
 
               {/* Pricing */}
               <div className="space-y-3 mb-6">

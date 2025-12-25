@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { X, Eye, EyeOff } from 'lucide-react';
+import HoverCloseButton from '@/components/HoverCloseButton';
 
 interface LoginModalProps {
   isOpen: boolean;
@@ -24,13 +25,13 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
    <div className="fixed inset-0 bg-stone-100/50 z-9999 flex items-center justify-center px-4">
       <div className="bg-white shadow-xl w-full max-w-md relative animate-fadeIn">
         {/* Close Button */}
-        <button
-          onClick={onClose}
-          className="absolute right-4 top-4 text-gray-400 hover:text-gray-600 transition-colors"
-          aria-label="Close"
-        >
-          <X size={24} strokeWidth={1.5} />
-        </button>
+          <div className="absolute top-3 sm:top-4 sm:right-6 bg-gray-100 hover:bg-gray-200 rounded-full p-2 transition-colors flex items-center justify-center">
+            <HoverCloseButton 
+              onClick={onClose}
+              size={22}
+              color="#666666"
+            />
+          </div>
 
         {/* Modal Content */}
         <div className="p-8 md:p-12">

@@ -46,7 +46,7 @@ export const products: Product[] = [
     id: 4,
     name: 'SATOSHI NAKAMOTO ENDURO DENIM',
     price: 1250.00,
-    image: '/sato4.webp',
+    image: '/SATOSHIWEB172-450x600.webp',
     image2: '/sato4-alt.webp',
     sizes: ['28', '30', '32', '34', '36'],
     description: 'Premium enduro denim with reinforced stitching and custom hardware. Designed for durability and style with the Satoshi Nakamoto signature.',
