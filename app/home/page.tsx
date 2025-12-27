@@ -37,7 +37,7 @@ import SatoshiCollection from "@/section/SatoshiLatest"
 
   {/* CORE COLLECTION OVERVIEW */}
   <div className="mb-16">
-    <h2 className="text-2xl font-medium mb-6">
+    <h2 className="text-2xl font-medium mb-6">  
       Explore Our Core Collections
     </h2>
 
