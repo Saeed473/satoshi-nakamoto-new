@@ -151,7 +151,7 @@ export default function ProductsPage() {
           href="/admin/products/create"
           className="flex items-center gap-2 rounded-xl bg-white px-6 py-3 text-sm font-semibold text-[#667eea] transition-all hover:-translate-y-0.5 hover:shadow-xl"
         >
-          <Plus className="h-[18px] w-[18px]" />
+          <Plus className="h-4.5 w-4.5" />
           Add Product
         </Link>
       </div>
@@ -202,7 +202,7 @@ export default function ProductsPage() {
                 onClick={() => setSelectedFilter(filter.value)}
                 className={`rounded-xl px-5 py-3 text-sm font-semibold transition-all ${
                   selectedFilter === filter.value
-                    ? "bg-gradient-to-br from-[#667eea] to-[#764ba2] text-white shadow-lg shadow-[#667eea]/40"
+                    ? "bg-linear-to-br from-[#667eea] to-[#764ba2] text-white shadow-lg shadow-[#667eea]/40"
                     : "bg-gray-50 text-gray-600 hover:bg-gray-100"
                 }`}
               >
@@ -277,7 +277,7 @@ export default function ProductsPage() {
                     >
                       <td className="px-8 py-5">
                         <div className="flex items-center gap-3">
-                          <div className="h-12 w-12 overflow-hidden rounded-xl bg-gradient-to-br from-purple-100 to-pink-100">
+                          <div className="h-12 w-12 overflow-hidden rounded-xl bg-linear-to-br from-purple-100 to-pink-100">
                             {product.images && product.images.length > 0 ? (
                               <img
                                 src={product.images[0]}

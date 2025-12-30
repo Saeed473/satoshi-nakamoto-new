@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { QuickViewModal } from "@/modal/QuickViewModal";
 import CartSidebar from "@/components/CartSidebar";
 import { useRouter } from "next/navigation";
-import { Product, products } from "@/data/product";
+import { apiRequest } from "@/utils/api"; // Import apiRequest
 import { 
   getCartFromStorage, 
   addToCart, 
@@ -12,13 +12,71 @@ import {
   CartItem 
 } from "@/utils/cartUtils";
 
+// Product interface (matches your database schema)
+interface Product {
+  id: number;
+  name: string;
+  price: number;
+  originalPrice?: number;
+  original_price?: number; // Supabase might use snake_case
+  image: string;
+  image2?: string;
+  description?: string;
+  additionalInfo?: string;
+  additional_info?: string; // Supabase might use snake_case
+  sizes?: string[];
+  images?: string[]; // Array of image URLs
+  category?: string;
+  slug?: string;
+  status?: string;
+  discount_type?: string;
+  discount_value?: number;
+}
+
 const SatoshiCollection: React.FC = () => {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const router = useRouter();
 
+  // Fetch products using apiRequest (same pattern as admin page)
+  useEffect(() => {
+    const fetchProducts = async () => {
+      setLoading(true);
+      try {
+        const response = await apiRequest("/api/admin/products");
+        
+        if (response.success && response.data) {
+          // Map database fields to component fields if needed
+          const mappedProducts = response.data.map((product: any) => ({
+            ...product,
+            originalPrice: product.original_price || product.originalPrice,
+            additionalInfo: product.additional_info || product.additionalInfo,
+            // Use first image from images array if available
+            image: product.images?.[0] || product.image,
+            image2: product.images?.[1] || product.image2,
+          }));
+          
+          setProducts(mappedProducts);
+        } else {
+          setError("Failed to load products");
+        }
+      } catch (error: any) {
+        console.error("Error loading products:", error);
+        setError(error.message || "Failed to load products");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProducts();
+  }, []);
+
+  // Load cart from storage
   useEffect(() => {
     setCartItems(getCartFromStorage());
   }, []);
@@ -36,16 +94,14 @@ const SatoshiCollection: React.FC = () => {
   const handleAddToCart = (item: CartItem) => {
     const updatedCart = addToCart(item);
     setCartItems(updatedCart);
-    setCartOpen(true); // Auto-open cart sidebar
+    setCartOpen(true);
   };
 
-  // Handle update quantity
   const handleUpdateQuantity = (id: number, size: string | undefined, newQuantity: number) => {
     const updatedCart = updateCartItemQuantity(id, size, newQuantity);
     setCartItems(updatedCart);
   };
 
-  // Handle remove item
   const handleRemoveItem = (id: number, size: string | undefined) => {
     const updatedCart = removeFromCart(id, size);
     setCartItems(updatedCart);
@@ -55,6 +111,108 @@ const SatoshiCollection: React.FC = () => {
     router.push(`/product/${productId}`);
   };
 
+  // Loading State
+  if (loading) {
+    return (
+      <div className="w-full bg-white py-8 sm:py-12 px-4">
+        <div className="mx-auto">
+          <div className="text-center mb-8 sm:mb-12">
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-black mb-4 sm:mb-6" style={{ fontFamily: 'system-ui, -apple-system, sans-serif', letterSpacing: '-0.02em' }}>
+              Latest Collection Of
+            </h1>
+            <div className="flex items-center justify-center">
+              <div className="h-1 bg-linear-to-r from-transparent via-gray-400 to-transparent flex-1"></div>
+              <span className="text-gray-700 text-sm sm:text-base px-3 sm:px-4 bg-white whitespace-nowrap" style={{ fontFamily: 'system-ui, -apple-system, sans-serif', fontWeight: '400' }}>
+                Satoshi Nakamoto
+              </span>
+              <div className="h-1 bg-linear-to-l from-transparent via-gray-400 to-transparent flex-1"></div>
+            </div>
+          </div>
+          
+          {/* Loading Skeleton */}
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-6">
+            {[...Array(10)].map((_, i) => (
+              <div key={i} className="animate-pulse">
+                <div className="bg-gray-200 aspect-3/4 mb-3 sm:mb-4 rounded"></div>
+                <div className="h-4 bg-gray-200 rounded mb-2"></div>
+                <div className="h-4 bg-gray-200 rounded w-2/3"></div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Error State
+  if (error) {
+    return (
+      <div className="w-full bg-white py-8 sm:py-12 px-4">
+        <div className="mx-auto text-center">
+          <div className="text-center mb-8 sm:mb-12">
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-black mb-4 sm:mb-6" style={{ fontFamily: 'system-ui, -apple-system, sans-serif', letterSpacing: '-0.02em' }}>
+              Latest Collection Of
+            </h1>
+            <div className="flex items-center justify-center">
+              <div className="h-1 bg-linear-to-r from-transparent via-gray-400 to-transparent flex-1"></div>
+              <span className="text-gray-700 text-sm sm:text-base px-3 sm:px-4 bg-white whitespace-nowrap" style={{ fontFamily: 'system-ui, -apple-system, sans-serif', fontWeight: '400' }}>
+                Satoshi Nakamoto
+              </span>
+              <div className="h-1 bg-linear-to-l from-transparent via-gray-400 to-transparent flex-1"></div>
+            </div>
+          </div>
+          
+          <div className="max-w-md mx-auto">
+            <div className="bg-red-50 border border-red-200 rounded-lg p-6 mb-6">
+              <svg className="w-12 h-12 text-red-500 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <h3 className="text-lg font-semibold text-gray-900 mb-2">Error Loading Products</h3>
+              <p className="text-red-600 text-sm mb-4">{error}</p>
+            </div>
+            <button 
+              onClick={() => window.location.reload()}
+              className="px-6 py-3 bg-black text-white rounded-lg hover:bg-gray-800 transition-colors duration-200 font-medium"
+            >
+              Try Again
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Empty State
+  if (products.length === 0) {
+    return (
+      <div className="w-full bg-white py-8 sm:py-12 px-4">
+        <div className="mx-auto text-center">
+          <div className="text-center mb-8 sm:mb-12">
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-black mb-4 sm:mb-6" style={{ fontFamily: 'system-ui, -apple-system, sans-serif', letterSpacing: '-0.02em' }}>
+              Latest Collection Of
+            </h1>
+            <div className="flex items-center justify-center">
+              <div className="h-1 bg-linear-to-r from-transparent via-gray-400 to-transparent flex-1"></div>
+              <span className="text-gray-700 text-sm sm:text-base px-3 sm:px-4 bg-white whitespace-nowrap" style={{ fontFamily: 'system-ui, -apple-system, sans-serif', fontWeight: '400' }}>
+                Satoshi Nakamoto
+              </span>
+              <div className="h-1 bg-linear-to-l from-transparent via-gray-400 to-transparent flex-1"></div>
+            </div>
+          </div>
+          
+          <div className="max-w-md mx-auto">
+            <svg className="w-20 h-20 text-gray-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+            </svg>
+            <h3 className="text-xl font-semibold text-gray-900 mb-2">No Products Available</h3>
+            <p className="text-gray-600">Check back soon for new items in our collection.</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Main Product Grid
   return (
     <div className="w-full bg-white py-8 sm:py-12 px-4">
       <div className="mx-auto">
@@ -72,7 +230,7 @@ const SatoshiCollection: React.FC = () => {
           </div>
         </div>
 
-        {/* Products Grid - 2 columns on mobile, 3 on tablet, 5 on desktop */}
+        {/* Products Grid */}
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-6">
           {products.map((product) => (
             <div key={product.id} className="group cursor-pointer">
@@ -169,7 +327,7 @@ const SatoshiCollection: React.FC = () => {
         </div>
       </div>
 
-      {/* Quick View Modal - FIXED: Added onAddToCart prop */}
+      {/* Quick View Modal */}
       <QuickViewModal 
         product={selectedProduct}
         isOpen={isModalOpen}
@@ -177,7 +335,7 @@ const SatoshiCollection: React.FC = () => {
         onAddToCart={handleAddToCart}
       />
 
-      {/* Cart Sidebar - ADDED */}
+      {/* Cart Sidebar */}
       <CartSidebar
         isOpen={cartOpen}
         onClose={() => setCartOpen(false)}

@@ -1,6 +1,26 @@
 'use client'
-import { Product } from "@/data/product";
 import { useState } from "react";
+
+// Product interface
+interface Product {
+  id: number;
+  name: string;
+  price: number;
+  originalPrice?: number;
+  original_price?: number;
+  image: string;
+  image2?: string;
+  description?: string;
+  additionalInfo?: string;
+  additional_info?: string;
+  sizes?: string[];
+  images?: string[];
+  category?: string;
+  slug?: string;
+  status?: string;
+  discount_type?: string;
+  discount_value?: number;
+}
 
 interface ProductDetailPageProps {
   product: Product;
@@ -11,6 +31,12 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, onClose 
   const [quantity, setQuantity] = useState(1);
   const [selectedSize, setSelectedSize] = useState('');
   const [activeAccordion, setActiveAccordion] = useState<'description' | 'additional' | null>(null);
+  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
+
+  // Get all available images
+  const allImages = product.images && product.images.length > 0 
+    ? product.images 
+    : [product.image, product.image2].filter(Boolean);
 
   const decreaseQuantity = () => {
     if (quantity > 1) setQuantity(quantity - 1);
@@ -39,21 +65,36 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, onClose 
         {/* Product Section */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-20">
           {/* Left - Images */}
-          <div className="space-y-0">
+          <div className="space-y-4">
+            {/* Main Image */}
             <div className="bg-gray-50 overflow-hidden relative group">
               <img 
-                src={product.image} 
-                alt={product.name}
-                className="w-full h-auto object-cover"
+                src={allImages[selectedImageIndex]} 
+                alt={`${product.name} - view ${selectedImageIndex + 1}`}
+                className="w-full h-auto object-cover transition-transform duration-300"
               />
             </div>
-            {product.image2 && (
-              <div className="bg-gray-50 overflow-hidden">
-                <img 
-                  src={product.image2} 
-                  alt={`${product.name} - alternate view`}
-                  className="w-full h-auto object-cover"
-                />
+
+            {/* Thumbnail Gallery - Only show if there are multiple images */}
+            {allImages.length > 1 && (
+              <div className="grid grid-cols-4 gap-3">
+                {allImages.map((image, index) => (
+                  <button
+                    key={index}
+                    onClick={() => setSelectedImageIndex(index)}
+                    className={`bg-gray-50 overflow-hidden border-2 transition-all ${
+                      selectedImageIndex === index 
+                        ? 'border-gray-900' 
+                        : 'border-transparent hover:border-gray-400'
+                    }`}
+                  >
+                    <img 
+                      src={image} 
+                      alt={`${product.name} thumbnail ${index + 1}`}
+                      className="w-full h-full object-cover aspect-square"
+                    />
+                  </button>
+                ))}
               </div>
             )}
           </div>
@@ -66,7 +107,9 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, onClose 
                 Home
               </button>
               <span>/</span>
-              <span className="hover:text-gray-600 cursor-pointer transition-colors">T-Shirt</span>
+              <span className="hover:text-gray-600 cursor-pointer transition-colors">
+                {product.category || 'T-Shirt'}
+              </span>
               <span>/</span>
               <span className="text-gray-900">{product.name}</span>
             </div>
@@ -77,10 +120,20 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, onClose 
             </h1>
 
             {/* Price */}
-            <div className="flex items-center">
+            <div className="flex items-center gap-3">
+              {product.originalPrice && (
+                <span className="text-xl text-gray-400 line-through font-normal">
+                  ${product.originalPrice.toFixed(2)}
+                </span>
+              )}
               <span className="text-2xl text-gray-900 font-normal">
                 ${product.price.toFixed(2)}
               </span>
+              {product.originalPrice && (
+                <span className="text-sm bg-red-100 text-red-600 px-2 py-1 rounded">
+                  Save ${(product.originalPrice - product.price).toFixed(2)}
+                </span>
+              )}
             </div>
 
             {/* Size Selection */}
@@ -186,7 +239,7 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, onClose 
             )}
 
             {/* Accordion - Additional Information */}
-            {product.additionalInfo && (
+            {(product.additionalInfo || product.additional_info) && (
               <div className="border-t border-gray-200">
                 <button
                   onClick={() => toggleAccordion('additional')}
@@ -208,7 +261,7 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, onClose 
                         SIZE
                       </div>
                       <div className="flex-1 py-4 text-sm text-gray-600 px-6">
-                        {product.sizes ? product.sizes.join(', ') : product.additionalInfo}
+                        {product.sizes ? product.sizes.join(', ') : (product.additionalInfo || product.additional_info)}
                       </div>
                     </div>
                   </div>
@@ -219,38 +272,38 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, onClose 
         </div>
 
         {/* Product Features Section */}
-        <div className=" border-t mt-10">
-        <div className="w-full flext justify-center mt-10">
-          <ul className="space-y-3 text-gray-600">
-            <li className="flex items-start gap-3">
-              <span className="mt-2 w-1.5 h-1.5 bg-gray-900 rounded-full shrink-0"></span>
-              <span className="text-base">Inspired by Satoshi's legacy</span>
-            </li>
-            <li className="flex items-start gap-3">
-              <span className="mt-2 w-1.5 h-1.5 bg-gray-900 rounded-full shrink-0"></span>
-              <span className="text-base">Sleek, future-forward style</span>
-            </li>
-            <li className="flex items-start gap-3">
-              <span className="mt-2 w-1.5 h-1.5 bg-gray-900 rounded-full shrink-0"></span>
-              <span className="text-base">Ultra-soft feel for daily wear</span>
-            </li>
-            <li className="flex items-start gap-3">
-              <span className="mt-2 w-1.5 h-1.5 bg-gray-900 rounded-full shrink-0"></span>
-              <span className="text-base">Discreet blockchain touches</span>
-            </li>
-            <li className="flex items-start gap-3">
-              <span className="mt-2 w-1.5 h-1.5 bg-gray-900 rounded-full shrink-0"></span>
-              <span className="text-base">Tailored for movement and ease</span>
-            </li>
-            <li className="flex items-start gap-3">
-              <span className="mt-2 w-1.5 h-1.5 bg-gray-900 rounded-full shrink-0"></span>
-              <span className="text-base">Made to outlast trends</span>
-            </li>
-          </ul>
-        </div>
+        <div className="border-t mt-10">
+          <div className="w-full flex justify-center mt-10">
+            <ul className="space-y-3 text-gray-600">
+              <li className="flex items-start gap-3">
+                <span className="mt-2 w-1.5 h-1.5 bg-gray-900 rounded-full shrink-0"></span>
+                <span className="text-base">Inspired by Satoshi's legacy</span>
+              </li>
+              <li className="flex items-start gap-3">
+                <span className="mt-2 w-1.5 h-1.5 bg-gray-900 rounded-full shrink-0"></span>
+                <span className="text-base">Sleek, future-forward style</span>
+              </li>
+              <li className="flex items-start gap-3">
+                <span className="mt-2 w-1.5 h-1.5 bg-gray-900 rounded-full shrink-0"></span>
+                <span className="text-base">Ultra-soft feel for daily wear</span>
+              </li>
+              <li className="flex items-start gap-3">
+                <span className="mt-2 w-1.5 h-1.5 bg-gray-900 rounded-full shrink-0"></span>
+                <span className="text-base">Discreet blockchain touches</span>
+              </li>
+              <li className="flex items-start gap-3">
+                <span className="mt-2 w-1.5 h-1.5 bg-gray-900 rounded-full shrink-0"></span>
+                <span className="text-base">Tailored for movement and ease</span>
+              </li>
+              <li className="flex items-start gap-3">
+                <span className="mt-2 w-1.5 h-1.5 bg-gray-900 rounded-full shrink-0"></span>
+                <span className="text-base">Made to outlast trends</span>
+              </li>
+            </ul>
+          </div>
         </div>
       </div>
-      </div>
+    </div>
   );
 };
 

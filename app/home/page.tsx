@@ -1,5 +1,5 @@
 import Banner from "@/section/BannerSection"
-import SatoshiCollection from "@/section/SatoshiLatest"
+import SatoshiCollection from "../main/page"
 
  export const Homepage = ()=> {
     return (
