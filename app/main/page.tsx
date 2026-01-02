@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { QuickViewModal } from "@/modal/QuickViewModal";
 import CartSidebar from "@/components/CartSidebar";
 import { useRouter } from "next/navigation";
-import { apiRequest } from "@/utils/api"; // Import apiRequest
+import { apiRequest } from "@/utils/api";
 import { 
   getCartFromStorage, 
   addToCart, 
@@ -18,14 +18,14 @@ interface Product {
   name: string;
   price: number;
   originalPrice?: number;
-  original_price?: number; // Supabase might use snake_case
+  original_price?: number;
   image: string;
   image2?: string;
   description?: string;
   additionalInfo?: string;
-  additional_info?: string; // Supabase might use snake_case
+  additional_info?: string;
   sizes?: string[];
-  images?: string[]; // Array of image URLs
+  images?: string[];
   category?: string;
   slug?: string;
   status?: string;
@@ -43,7 +43,7 @@ const SatoshiCollection: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
 
-  // Fetch products using apiRequest (same pattern as admin page)
+  // Fetch products using apiRequest
   useEffect(() => {
     const fetchProducts = async () => {
       setLoading(true);
@@ -51,12 +51,10 @@ const SatoshiCollection: React.FC = () => {
         const response = await apiRequest("/api/admin/products");
         
         if (response.success && response.data) {
-          // Map database fields to component fields if needed
           const mappedProducts = response.data.map((product: any) => ({
             ...product,
             originalPrice: product.original_price || product.originalPrice,
             additionalInfo: product.additional_info || product.additionalInfo,
-            // Use first image from images array if available
             image: product.images?.[0] || product.image,
             image2: product.images?.[1] || product.image2,
           }));
@@ -91,10 +89,16 @@ const SatoshiCollection: React.FC = () => {
     setSelectedProduct(null);
   };
 
+  // ✅ Function to open cart sidebar
+  const handleOpenCart = () => {
+    console.log('Opening cart sidebar...'); // Debug log
+    setCartOpen(true);
+  };
+
   const handleAddToCart = (item: CartItem) => {
     const updatedCart = addToCart(item);
     setCartItems(updatedCart);
-    setCartOpen(true);
+    setCartOpen(true); // This opens cart when using handleAddToCart
   };
 
   const handleUpdateQuantity = (id: number, size: string | undefined, newQuantity: number) => {
@@ -129,7 +133,6 @@ const SatoshiCollection: React.FC = () => {
             </div>
           </div>
           
-          {/* Loading Skeleton */}
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-6">
             {[...Array(10)].map((_, i) => (
               <div key={i} className="animate-pulse">
@@ -247,7 +250,7 @@ const SatoshiCollection: React.FC = () => {
                   />
                 </div>
                 
-                {/* Icons overlay - stacked vertically on right */}
+                {/* Icons overlay */}
                 <div className="absolute top-2 sm:top-3 right-2 sm:right-3 flex flex-col gap-1.5 sm:gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
                   {/* Add to Wishlist */}
                   <div className="flex items-center gap-1 sm:gap-2 group/icon justify-end">
@@ -257,7 +260,7 @@ const SatoshiCollection: React.FC = () => {
                     <button 
                       onClick={(e) => {
                         e.stopPropagation();
-                        // Add wishlist functionality here
+                        handleProductClick(product.id);
                       }}
                       className="w-8 h-8 sm:w-10 sm:h-10 bg-gray-200 rounded-full flex items-center justify-center group-hover/icon:bg-white transition-all shadow-md shrink-0"
                     >
@@ -327,21 +330,19 @@ const SatoshiCollection: React.FC = () => {
         </div>
       </div>
 
-      {/* Quick View Modal */}
+      {/* Quick View Modal - ✅ ADDED onOpenCart prop */}
       <QuickViewModal 
         product={selectedProduct}
         isOpen={isModalOpen}
         onClose={closeQuickView}
         onAddToCart={handleAddToCart}
+        onOpenCart={handleOpenCart} // ✅ This will make cart sidebar open automatically
       />
 
       {/* Cart Sidebar */}
       <CartSidebar
         isOpen={cartOpen}
         onClose={() => setCartOpen(false)}
-        cartItems={cartItems}
-        onUpdateQuantity={handleUpdateQuantity}
-        onRemoveItem={handleRemoveItem}
       />
     </div>
   );

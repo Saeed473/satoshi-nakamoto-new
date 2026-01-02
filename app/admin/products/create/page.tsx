@@ -12,7 +12,18 @@ export default function CreateEditProductPage() {
   const productId = params?.id as string | undefined;
   const isEditMode = !!productId;
 
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<{
+    name: string;
+    slug: string;
+    description: string;
+    category: string;
+    price: string;
+    discountType: string;
+    discountValue: string;
+    status: string;
+    sizes: string[];
+    isNewArrival: boolean;
+  }>({
     name: "",
     slug: "",
     description: "",
@@ -21,6 +32,8 @@ export default function CreateEditProductPage() {
     discountType: "percentage",
     discountValue: "",
     status: "active",
+    sizes: [],
+    isNewArrival: true,
   });
 
   const [images, setImages] = useState<string[]>([]);
@@ -29,17 +42,21 @@ export default function CreateEditProductPage() {
   const [isLoadingProduct, setIsLoadingProduct] = useState(false);
 
   const categories = [
-    "Electronics",
-    "Clothing",
-    "Furniture",
-    "Books",
-    "Toys",
+    "T-Shirt",
+    "Hoodie",
+    "Crewnecks",
+    "Jacket",
+    "SweatsPants",
+    "Shorts",
+    "Hats",
     "Sports",
     "Beauty",
     "Home & Garden",
     "Photography",
     "Wearables",
   ];
+  
+  const availableSizes = ["XS", "S", "M", "L", "XL", "XXL", "XXXL"];
 
   // Fetch product data if in edit mode
   useEffect(() => {
@@ -64,6 +81,8 @@ export default function CreateEditProductPage() {
           discountType: product.discount_type || "percentage",
           discountValue: product.discount_value?.toString() || "",
           status: product.status || "active",
+          sizes: product.sizes || [],
+            isNewArrival: product.is_new_arrival ?? false, 
         });
         setImages(product.images || []);
       } else {
@@ -145,6 +164,15 @@ export default function CreateEditProductPage() {
   ) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleSizeToggle = (size: string) => {
+    setFormData((prev) => ({
+      ...prev,
+      sizes: prev.sizes.includes(size)
+        ? prev.sizes.filter((s) => s !== size)
+        : [...prev.sizes, size],
+    }));
   };
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -404,6 +432,28 @@ export default function CreateEditProductPage() {
               </div>
             </div>
           </div>
+
+          {/* Sizes */}
+          <div className="rounded-2xl bg-white p-8 shadow-lg">
+            <h2 className="mb-6 text-xl font-bold">Available Sizes</h2>
+            
+            <div className="flex flex-wrap gap-3">
+              {availableSizes.map((size) => (
+                <button
+                  key={size}
+                  type="button"
+                  onClick={() => handleSizeToggle(size)}
+                  className={`rounded-xl border-2 px-6 py-3 font-semibold transition-all ${
+                    formData.sizes.includes(size)
+                      ? "border-[#667eea] bg-[#667eea] text-white"
+                      : "border-gray-300 bg-white text-gray-700 hover:border-[#667eea]"
+                  }`}
+                >
+                  {size}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
 
         {/* Sidebar */}
@@ -487,6 +537,29 @@ export default function CreateEditProductPage() {
                 : "Product will be saved as draft"}
             </p>
           </div>
+
+          {/* New Arrival */}
+<div className="mt-4 flex items-center gap-3">
+  <input
+    type="checkbox"
+    id="newArrival"
+    checked={formData.isNewArrival}
+    onChange={(e) =>
+      setFormData((prev) => ({
+        ...prev,
+        isNewArrival: e.target.checked,
+      }))
+    }
+    className="h-5 w-5 rounded border-gray-300 text-[#667eea] focus:ring-[#667eea]"
+  />
+  <label
+    htmlFor="newArrival"
+    className="text-sm font-medium text-gray-700"
+  >
+    Mark as New Arrival
+  </label>
+</div>
+
         </div>
       </form>
     </div>

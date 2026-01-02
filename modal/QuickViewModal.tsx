@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import HoverCloseButton from '@/components/HoverCloseButton';
 
 interface Product {
@@ -19,10 +20,18 @@ interface QuickViewModalProps {
   product: Product | null;
   isOpen: boolean;
   onClose: () => void;
-  onAddToCart: (item: CartItem) => void;
+  onAddToCart?: (item: CartItem) => void;
+  onOpenCart?: () => void; // Add callback to open cart sidebar
 }
 
-export const QuickViewModal: React.FC<QuickViewModalProps> = ({ product, isOpen, onClose, onAddToCart }) => {
+export const QuickViewModal: React.FC<QuickViewModalProps> = ({ 
+  product, 
+  isOpen, 
+  onClose, 
+  onAddToCart,
+  onOpenCart 
+}) => {
+  const router = useRouter();
   const [quantity, setQuantity] = useState(1);
   const [selectedSize, setSelectedSize] = useState<string>('');
 
@@ -39,6 +48,21 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({ product, isOpen,
   const incrementQuantity = () => setQuantity(prev => prev + 1);
   const decrementQuantity = () => setQuantity(prev => prev > 1 ? prev - 1 : 1);
 
+  // Load cart from localStorage
+  const loadCart = (): CartItem[] => {
+    if (typeof window === 'undefined') return [];
+    const cart = localStorage.getItem('cart');
+    return cart ? JSON.parse(cart) : [];
+  };
+
+  // Save cart to localStorage
+  const saveCart = (cart: CartItem[]) => {
+    if (typeof window === 'undefined') return;
+    localStorage.setItem('cart', JSON.stringify(cart));
+    // Dispatch custom event to notify cart updates
+    window.dispatchEvent(new Event('cartUpdated'));
+  };
+
   const handleAddToCart = () => {
     // Validate size selection if product has sizes
     if (product.sizes && !selectedSize) {
@@ -52,15 +76,89 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({ product, isOpen,
       selectedSize: selectedSize || undefined
     };
 
-    onAddToCart(cartItem);
+    // Get existing cart
+    const existingCart = loadCart();
+
+    // Check if item already exists (same id and size)
+    const existingItemIndex = existingCart.findIndex(
+      item => item.id === product.id && item.selectedSize === (selectedSize || undefined)
+    );
+
+    let updatedCart: CartItem[];
+
+    if (existingItemIndex > -1) {
+      // Item exists, update quantity
+      updatedCart = [...existingCart];
+      updatedCart[existingItemIndex].quantity += quantity;
+    } else {
+      // New item, add to cart
+      updatedCart = [...existingCart, cartItem];
+    }
+
+    // Save to localStorage
+    saveCart(updatedCart);
+
+    // Call the onAddToCart callback if provided (for backwards compatibility)
+    if (onAddToCart) {
+      onAddToCart(cartItem);
+    }
+
+    // Open cart sidebar automatically
+    if (onOpenCart) {
+      onOpenCart();
+    }
+
+    // Close modal
     onClose();
   };
 
-  const handleBackdropClick = (e: React.MouseEvent) => {
-  if (e.target === e.currentTarget) {
+  const handleBuyNow = () => {
+    // Validate size selection if product has sizes
+    if (product.sizes && !selectedSize) {
+      alert('Please select a size');
+      return;
+    }
+
+    const cartItem: CartItem = {
+      ...product,
+      quantity,
+      selectedSize: selectedSize || undefined
+    };
+
+    // Get existing cart
+    const existingCart = loadCart();
+
+    // Check if item already exists (same id and size)
+    const existingItemIndex = existingCart.findIndex(
+      item => item.id === product.id && item.selectedSize === (selectedSize || undefined)
+    );
+
+    let updatedCart: CartItem[];
+
+    if (existingItemIndex > -1) {
+      // Item exists, update quantity
+      updatedCart = [...existingCart];
+      updatedCart[existingItemIndex].quantity += quantity;
+    } else {
+      // New item, add to cart
+      updatedCart = [...existingCart, cartItem];
+    }
+
+    // Save to localStorage
+    saveCart(updatedCart);
+
+    // Close modal
     onClose();
-  }
-};
+
+    // Navigate to checkout page
+    router.push('/checkout');
+  };
+
+  const handleBackdropClick = (e: React.MouseEvent) => {
+    if (e.target === e.currentTarget) {
+      onClose();
+    }
+  };
 
   return (
     <div className="fixed inset-0 bg-stone-300/50 z-50 flex items-center justify-center p-2 sm:p-4" onClick={handleBackdropClick}>
@@ -157,7 +255,11 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({ product, isOpen,
             >
               Add to cart
             </button>
-            <button className="w-full py-3 sm:py-3.5 border border-black text-black text-sm sm:text-[15px] font-normal hover:bg-black hover:text-white transition-colors tracking-wide" style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif' }}>
+            <button 
+              onClick={handleBuyNow}
+              className="w-full py-3 sm:py-3.5 border border-black text-black text-sm sm:text-[15px] font-normal hover:bg-black hover:text-white transition-colors tracking-wide" 
+              style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif' }}
+            >
               Buy Now
             </button>
           </div>

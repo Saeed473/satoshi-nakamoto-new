@@ -17,7 +17,7 @@ import {
 import { apiRequest } from "@/utils/api";
 
 interface Product {
-  id: string; // Changed from number to string for UUID
+  id: string;
   name: string;
   slug: string;
   description: string;
@@ -29,6 +29,7 @@ interface Product {
   status: string;
   stock?: number;
   sales?: number;
+  sizes: string[];
   created_at: string;
 }
 
@@ -74,8 +75,6 @@ export default function ProductsPage() {
     { value: "all", label: "All Products" },
     { value: "active", label: "Active" },
     { value: "draft", label: "Draft" },
-    // { value: "out_of_stock", label: "Out of Stock" },
-    // { value: "low_stock", label: "Low Stock" },
   ];
 
   const stats = [
@@ -93,20 +92,6 @@ export default function ProductsPage() {
       color: "text-green-600",
       bg: "bg-green-50",
     },
-    // {
-    //   label: "Low Stock",
-    //   value: products.filter((p) => (p.stock || 0) < 20 && (p.stock || 0) > 0).length,
-    //   icon: AlertCircle,
-    //   color: "text-orange-600",
-    //   bg: "bg-orange-50",
-    // },
-    // {
-    //   label: "Out of Stock",
-    //   value: products.filter((p) => (p.stock || 0) === 0).length,
-    //   icon: Package,
-    //   color: "text-red-600",
-    //   bg: "bg-red-50",
-    // },
   ];
 
   const handleDelete = async (id: string) => {
@@ -117,7 +102,6 @@ export default function ProductsPage() {
         method: "DELETE",
       });
       
-      // Refresh products list
       fetchProducts();
       alert("Product deleted successfully");
     } catch (err: any) {
@@ -251,9 +235,9 @@ export default function ProductsPage() {
                   <th className="px-8 py-4.5 text-left text-xs font-bold uppercase tracking-wider text-gray-600">
                     Price
                   </th>
-                  {/* <th className="px-8 py-4.5 text-left text-xs font-bold uppercase tracking-wider text-gray-600">
-                    Stock
-                  </th> */}
+                  <th className="px-8 py-4.5 text-left text-xs font-bold uppercase tracking-wider text-gray-600">
+                    Sizes
+                  </th>
                   <th className="px-8 py-4.5 text-left text-xs font-bold uppercase tracking-wider text-gray-600">
                     Sales
                   </th>
@@ -315,19 +299,22 @@ export default function ProductsPage() {
                           )}
                         </div>
                       </td>
-                      {/* <td className="px-8 py-5">
-                        <span
-                          className={`font-bold ${
-                            (product.stock || 0) === 0
-                              ? "text-red-600"
-                              : (product.stock || 0) < 20
-                              ? "text-orange-600"
-                              : "text-green-600"
-                          }`}
-                        >
-                          {product.stock || 0}
-                        </span>
-                      </td> */}
+                      <td className="px-8 py-5">
+                        {product.sizes && product.sizes.length > 0 ? (
+                          <div className="flex flex-wrap gap-1">
+                            {product.sizes.map((size, idx) => (
+                              <span
+                                key={idx}
+                                className="inline-flex items-center rounded-md bg-purple-50 px-2 py-1 text-xs font-semibold text-purple-700"
+                              >
+                                {size}
+                              </span>
+                            ))}
+                          </div>
+                        ) : (
+                          <span className="text-sm text-gray-400">No sizes</span>
+                        )}
+                      </td>
                       <td className="px-8 py-5 text-sm text-gray-700">
                         {product.sales || 0}
                       </td>

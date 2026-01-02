@@ -33,7 +33,10 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-
+const [cartOpen, setCartOpen] = useState(false);
+const handleOpenCart = () => {
+  setCartOpen(true);
+};
   useEffect(() => {
     const fetchProduct = async () => {
       setLoading(true);

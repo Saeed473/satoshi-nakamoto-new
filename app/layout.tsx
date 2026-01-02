@@ -2,9 +2,11 @@
 
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import ReduxProvider from "./providers";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { usePathname } from "next/navigation";
+import InitProducts from "@/components/InitProducts";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -27,13 +29,18 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={`${geistSans.variable} ${geistMono.variable}`}>
-        {/* Header only for non-admin */}
-        {!isAdminRoute && <Header />}
+        <ReduxProvider>
+          {/* Fetch products once */}
+          <InitProducts />
 
-        {children}
+          {/* Header only for non-admin */}
+          {!isAdminRoute && <Header />}
 
-        {/* Footer only for non-admin */}
-        {!isAdminRoute && <Footer />}
+          {children}
+
+          {/* Footer only for non-admin */}
+          {!isAdminRoute && <Footer />}
+        </ReduxProvider>
       </body>
     </html>
   );

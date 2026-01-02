@@ -214,11 +214,8 @@ const [isSearchbarOpen, setIsSearchbarOpen] = useState(false);
       />
        <CartSidebar 
         isOpen={isCartOpen}
-        onClose={() => setIsCartOpen(false)} cartItems={[]} onUpdateQuantity={function (id: number, size: string | undefined, newQuantity: number): void {
-          throw new Error('Function not implemented.');
-        } } onRemoveItem={function (id: number, size: string | undefined): void {
-          throw new Error('Function not implemented.');
-        } }      /> 
+        onClose={() => setIsCartOpen(false)}
+        /> 
     <SearchDropdown 
     isOpen={isSearchbarOpen} 
     onClose={() => setIsSearchbarOpen(false)}

@@ -1,84 +1,183 @@
-'use client'
-import CategoryHeader from '@/components/CategoryHeader';
+"use client";
 
-const products = [
-  {
-    id: 1,
-    name: 'SATOSHI NAKAMOTO USA TEE',
-    price: 389.0,
-    originalPrice: 450.0,
-    image: '/stamasho.webp',
-    sizes: ['S', 'M', 'L', 'XL', 'XXL'],
-  },
-  {
-    id: 2,
-    name: 'SATOSHI NAKAMOTO STORM HAT',
-    price: 415.0,
-    image: '/stamosho2.webp',
-    sizes: ['Size 7', 'Size 7-1/2', 'Size 7-1/4'],
-  },
-  {
-    id: 3,
-    name: 'SATOSHI NAKAMOTO TEAM SATOSHI HAT',
-    price: 415.0,
-    image: '/sta3.webp',
-    sizes: ['Size 7', 'Size 7-1/2', 'Size 7-1/4'],
-  },
-  {
-    id: 4,
-    name: 'SATOSHI NAKAMOTO ENDURO DENIM',
-    price: 1250.0,
-    image: '/SATOSHIWEB172-450x600.webp',
-    sizes: ['28', '30', '32', '34', '36'],
-  },
-  {
-    id: 5,
-    name: 'SATOSHI NAKAMOTO TECH SHORT',
-    price: 450.0,
-    image: '/stam6.webp',
-    sizes: ['S', 'M', 'L', 'XL'],
-  },
-];
+import { useState } from "react";
+import { useSelector } from "react-redux";
+import { RootState } from "@/store";
+import CategoryHeader from "@/components/CategoryHeader";
+import ProductCard from "@/components/ProductCard";
+import { QuickViewModal } from "@/modal/QuickViewModal";
+import CartSidebar from "@/components/CartSidebar";
+import { CartItem, addToCart, getCartFromStorage } from "@/utils/cartUtils";
+
+interface Product {
+  id: number;
+  name: string;
+  price: number;
+  originalPrice?: number;
+  original_price?: number;
+  image: string;
+  images?: string[];
+  description?: string;
+  sizes?: string[];
+  category?: string;
+  slug?: string;
+}
 
 const Hoodies = () => {
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [cartItems, setCartItems] = useState<CartItem[]>(getCartFromStorage());
+  const [sortBy, setSortBy] = useState("default");
+  const [viewMode, setViewMode] = useState<'grid-4' | 'grid-5' | 'list'>('grid-4');
+
   const breadcrumbs = [
-    { label: 'Home', href: '/' },
-    { label: 'Hoodies' }
+    { label: "Home", href: "/" },
+    { label: "Hoodies" },
   ];
+
+  // Get products from Redux
+  const { items: allProducts, loading } = useSelector(
+    (state: RootState) => state.products
+  );
+
+  // Normalize and filter hoodies only
+  const hoodieProducts: Product[] = allProducts
+    .filter((product: any) => product.category?.toLowerCase() === "hoodie")
+    .map((p: any) => ({
+      ...p,
+      originalPrice: p.original_price ?? p.originalPrice,
+      image: Array.isArray(p.images) ? p.images[0] : p.image,
+    }));
+
+  // Sort products based on selected sort option
+  const getSortedProducts = () => {
+    const products = [...hoodieProducts];
+    
+    switch (sortBy) {
+      case "price-low":
+        return products.sort((a, b) => a.price - b.price);
+      case "price-high":
+        return products.sort((a, b) => b.price - a.price);
+      case "latest":
+        return products.reverse();
+      case "popularity":
+        return products;
+      case "rating":
+        return products;
+      default:
+        return products;
+    }
+  };
+  
+  const sortedProducts = getSortedProducts();
+
+  // Grid class based on view mode
+  const getGridClass = () => {
+    if (viewMode === 'list') return 'grid grid-cols-1 gap-6';
+    if (viewMode === 'grid-5') return 'grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6';
+    return 'grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6';
+  };
+
+  const handleAddToCart = (item: CartItem) => {
+    const updatedCart = addToCart(item);
+    setCartItems(updatedCart);
+    setCartOpen(true);
+  };
+
+  const openQuickView = (product: Product) => {
+    setSelectedProduct(product);
+    setIsModalOpen(true);
+  };
+
+  const closeQuickView = () => {
+    setIsModalOpen(false);
+    setSelectedProduct(null);
+  };
+
+  if (loading) {
+    return (
+      <div className="w-full bg-white">
+        <CategoryHeader 
+          breadcrumbs={breadcrumbs}
+          sortBy={sortBy}
+          setSortBy={setSortBy}
+          viewMode={viewMode}
+          setViewMode={setViewMode}
+          totalItems={0}
+        />
+        <div className="px-10 py-20 text-center">
+          <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-gray-900"></div>
+          <p className="mt-4 text-gray-600">Loading hoodies...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full bg-white">
-      {/* Your main header/navbar would be here */}
-      
-      {/* Category Header - Shows breadcrumbs and view options */}
       <CategoryHeader 
         breadcrumbs={breadcrumbs}
+        sortBy={sortBy}
+        setSortBy={setSortBy}
+        viewMode={viewMode}
+        setViewMode={setViewMode}
+        totalItems={sortedProducts.length}
       />
 
-     <div className="px-10 grid grid-cols-2 md:grid-cols-4 gap-8">
-        {products.map(product => (
-          <div key={product.id} className="group cursor-pointer">
-            <img
-              src={product.image}
-              alt={product.name}
-              className="w-full h-auto"
+      {/* PRODUCTS GRID */}
+      <div className={`px-10 mt-8 mb-16 ${getGridClass()}`}>
+        {sortedProducts.length > 0 ? (
+          sortedProducts.map((product) => (
+            <ProductCard
+              key={product.id}
+              product={product}
+              viewMode={viewMode}
+              onQuickView={openQuickView}
+              onAddToWishlist={(product) => {
+                console.log("Added to wishlist:", product.name);
+              }}
+              onAddToCart={(product) => {
+                window.location.href = `/product/${product.id}`;
+              }}
             />
-
-            <h3 className="mt-4 text-sm font-medium uppercase">
-              {product.name}
+          ))
+        ) : (
+          <div className="col-span-full text-center py-20">
+            <svg
+              className="w-20 h-20 text-gray-300 mx-auto mb-4"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={1.5}
+                d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
+              />
+            </svg>
+            <h3 className="text-xl font-semibold text-gray-900 mb-2">
+              No Hoodies Available
             </h3>
-
-            <div className="mt-1 text-gray-600 text-sm">
-              ${product.price.toFixed(2)}
-              {product.originalPrice && (
-                <span className="ml-2 line-through text-gray-400">
-                  ${product.originalPrice.toFixed(2)}
-                </span>
-              )}
-            </div>
+            <p className="text-gray-500">
+              Check back soon for new hoodies in our collection.
+            </p>
           </div>
-        ))}
+        )}
       </div>
+
+      {/* Quick View Modal */}
+      <QuickViewModal
+        product={selectedProduct}
+        isOpen={isModalOpen}
+        onClose={closeQuickView}
+        onAddToCart={handleAddToCart}
+        onOpenCart={() => setCartOpen(true)}
+      />
+
+      {/* Cart Sidebar */}
+      <CartSidebar isOpen={cartOpen} onClose={() => setCartOpen(false)} />
 
       {/* Product Description Content */}
       <div className="max-w-7xl mx-auto px-4 py-12">
@@ -87,7 +186,7 @@ const Hoodies = () => {
         <div className="mb-10">
           <h2 className="text-2xl font-medium mb-4">SATOSHI NAKAMOTO SHIRTS</h2>
           <p className="text-sm text-gray-700 mb-6">
-           Crafted for the culture, built for the few. The Satoshi Nakamoto Hoodie collection combines heavyweight comfort with signature symbolism, drawing inspiration from blockchain rebellion, underground energy, and timeless design codes. This isn’t hype. This is heritage.
+           Crafted for the culture, built for the few. The Satoshi Nakamoto Hoodie collection combines heavyweight comfort with signature symbolism, drawing inspiration from blockchain rebellion, underground energy, and timeless design codes. This isn't hype. This is heritage.
           </p>
         </div>
 
@@ -103,7 +202,6 @@ const Hoodies = () => {
               <h5 className="font-semibold mb-2 text-sm">Products:</h5>
               <ul className="list-disc list-inside space-y-1">
                 <li>Satoshi Nakamoto Rhinestone Hoodie</li>
-               
               </ul>
             </div>
           </div>
@@ -117,7 +215,6 @@ const Hoodies = () => {
               <h5 className="font-medium mb-2">Products:</h5>
               <ul className="list-disc list-inside space-y-1">
                 <li>Satoshi Nakamoto Rhinestone Hoodie</li>
-                
               </ul>
             </div>
           </div>
@@ -155,7 +252,7 @@ const Hoodies = () => {
               Distressed lines. Abstract imprint. Crypto meets street insanity.
             </p>
             <div className="ml-6">
-              <h5 className="font-medium mb-2 text-sm ">Products:</h5>
+              <h5 className="font-medium mb-2 text-sm">Products:</h5>
               <ul className="list-disc list-inside space-y-1">
                 <li>Satoshi Nakamoto Sicko Hoodie</li>
                 <li>Satoshi Nakamoto Hoodie Sicko</li>
@@ -185,7 +282,7 @@ const Hoodies = () => {
             </li>
             <li className="flex items-start">
               <span className="mr-2">•</span>
-              <span>Drop archive: Fall/Winter ‘24, Sicko Editions, Black Capsule</span>
+              <span>Drop archive: Fall/Winter '24, Sicko Editions, Black Capsule</span>
             </li>
           </ul>
         </div>

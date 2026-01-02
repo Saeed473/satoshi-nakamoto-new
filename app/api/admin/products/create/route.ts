@@ -16,7 +16,8 @@ export async function POST(req: Request) {
       discountValue,
       images,
       status,
-    } = body;
+     sizes,
+   } = body;
 
     // Validation
     if (!name?.trim() || !slug?.trim() || !category || !price) {
@@ -77,6 +78,8 @@ export async function POST(req: Request) {
           discount_value: parsedDiscountValue,
           images: images,
           status: status || "active",
+            sizes: sizes || [],
+             is_new_arrival: body.isNewArrival ?? true,
           created_at: new Date().toISOString(),
         },
       ])

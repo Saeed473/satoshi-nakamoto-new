@@ -52,15 +52,15 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#667eea] to-[#764ba2]">
+    <div className="min-h-screen bg-linear-to-br from-[#667eea] to-[#764ba2]">
       {/* Sidebar */}
 <aside
-  className={`fixed left-0 top-0 z-40 h-screen w-[280px] bg-gradient-to-b from-[#1a202c] to-[#2d3748] shadow-2xl transition-transform duration-300
+  className={`fixed left-0 top-0 z-40 h-screen w-70 bg-linear-to-b from-[#1a202c] to-[#2d3748] shadow-2xl transition-transform duration-300
   ${sidebarOpen ? "translate-x-0" : "-translate-x-full"}`}
 >
         {/* Logo */}
         <div className="flex items-center gap-3.5 border-b border-white/10 px-6 py-7">
-          <div className="flex h-[42px] w-[42px] items-center justify-center rounded-[10px] bg-gradient-to-br from-[#667eea] to-[#764ba2] text-lg font-bold text-white shadow-lg shadow-[#667eea]/40">
+          <div className="flex h-10.5 w-10.5 items-center justify-center rounded-[10px] bg-linear-to-br from-[#667eea] to-[#764ba2] text-lg font-bold text-white shadow-lg shadow-[#667eea]/40">
             E
           </div>
           <span className="text-xl font-bold tracking-tight text-white">Enterprise</span>
@@ -82,12 +82,12 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
                     href={item.href}
                     className={`group relative mb-1 flex items-center gap-3 rounded-[10px] px-4 py-3 text-sm font-medium transition-all duration-300 ${
                       isActive
-                        ? "bg-gradient-to-br from-[#667eea] to-[#764ba2] text-white shadow-lg shadow-[#667eea]/40"
+                        ? "bg-linear-to-br from-[#667eea] to-[#764ba2] text-white shadow-lg shadow-[#667eea]/40"
                         : "text-white/70 hover:translate-x-1 hover:bg-white/8 hover:text-white"
                     }`}
                   >
                     {isActive && (
-                      <span className="absolute left-0 top-1/2 h-[70%] w-[3px] -translate-y-1/2 rounded-r-sm bg-white" />
+                      <span className="absolute left-0 top-1/2 h-[70%] w-0.75 -translate-y-1/2 rounded-r-sm bg-white" />
                     )}
                     <Icon className="h-5 w-5" />
                     <span>{item.label}</span>
@@ -113,7 +113,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
       {/* Main Content */}
 <div
   className={`min-h-screen transition-all duration-300 ${
-    sidebarOpen ? "ml-[280px]" : "ml-0"
+    sidebarOpen ? "ml-70" : "ml-0"
   }`}
 >
         {/* Header */}
@@ -142,8 +142,8 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
               </div>
 
               {/* Search */}
-              <div className="relative w-[380px]">
-                <Search className="absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-gray-400" />
+              <div className="relative w-95">
+                <Search className="absolute left-3.5 top-1/2 h-4.5 w-4.5 -translate-y-1/2 text-gray-400" />
                 <input
                   type="text"
                   placeholder="Search orders, customers, products..."
@@ -162,7 +162,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
 
               {/* User Section */}
               <button className="flex items-center gap-3 rounded-xl bg-white px-3 py-2 shadow-sm transition-all hover:shadow-md">
-                <div className="flex h-[38px] w-[38px] items-center justify-center rounded-[10px] bg-gradient-to-br from-[#667eea] to-[#764ba2] text-sm font-semibold text-white">
+                <div className="flex h-9.5 w-9.5 items-center justify-center rounded-[10px] bg-linear-to-br from-[#667eea] to-[#764ba2] text-sm font-semibold text-white">
                   JD
                 </div>
                 <div className="text-left">

@@ -76,6 +76,8 @@ export async function PUT(
       discountValue,
       images,
       status,
+      sizes,
+      isNewArrival
     } = body;
 
     // Validation
@@ -136,7 +138,10 @@ export async function PUT(
         discount_value: parsedDiscountValue,
         images: images,
         status: status || "active",
+          sizes: sizes || [],
+          is_new_arrival: body.isNewArrival ?? true,
         updated_at: new Date().toISOString(),
+
       })
       .eq("id", id)
       .select()

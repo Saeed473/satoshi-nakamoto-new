@@ -125,11 +125,11 @@ export default function AdminDashboard() {
         </div>
         <div className="flex gap-3">
           <button className="flex items-center gap-2 rounded-xl bg-white/15 px-6 py-3 text-sm font-semibold text-white backdrop-blur-sm transition-all hover:-translate-y-0.5 hover:bg-white/25 hover:shadow-lg">
-            <Download className="h-[18px] w-[18px]" />
+            <Download className="h-4.5 w-4.5" />
             Export
           </button>
           <button className="flex items-center gap-2 rounded-xl bg-white px-6 py-3 text-sm font-semibold text-[#667eea] transition-all hover:-translate-y-0.5 hover:shadow-xl">
-            <Plus className="h-[18px] w-[18px]" />
+            <Plus className="h-4.5 w-4.5" />
             Add New
           </button>
         </div>
@@ -145,7 +145,7 @@ export default function AdminDashboard() {
               key={index}
               className="group relative overflow-hidden rounded-2xl border border-black/4 bg-white p-7 shadow-lg transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl"
             >
-              <div className="absolute left-0 right-0 top-0 h-1 bg-gradient-to-r from-[#667eea] to-[#764ba2] opacity-0 transition-opacity group-hover:opacity-100" />
+              <div className="absolute left-0 right-0 top-0 h-1 bg-linear-to-r from-[#667eea] to-[#764ba2] opacity-0 transition-opacity group-hover:opacity-100" />
               
               <div className="mb-5 flex items-start justify-between">
                 <div
@@ -154,7 +154,7 @@ export default function AdminDashboard() {
                   } shadow-lg`}
                 >
                   <Icon className="h-7 w-7" strokeWidth={2} />
-                  <div className="absolute inset-[-4px] rounded-2xl border border-current opacity-30" />
+                  <div className="absolute -inset-1 rounded-2xl border border-current opacity-30" />
                 </div>
                 <span
                   className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-bold ${
@@ -254,7 +254,7 @@ export default function AdminDashboard() {
                   </td>
                   <td className="px-8 py-5">
                     <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-gradient-to-br from-[#667eea] to-[#764ba2] text-sm font-semibold text-white">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-linear-to-br from-[#667eea] to-[#764ba2] text-sm font-semibold text-white">
                         {order.customer.avatar}
                       </div>
                       <div>

@@ -1,9 +1,8 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { X, ShoppingCart } from 'lucide-react';
 import Link from 'next/link';
-import HoverCloseButton from './HoverCloseButton';
 
 interface Product {
   id: number;
@@ -22,18 +21,59 @@ interface CartItem extends Product {
 interface CartSidebarProps {
   isOpen: boolean;
   onClose: () => void;
-  cartItems: CartItem[];
-  onUpdateQuantity: (id: number, size: string | undefined, newQuantity: number) => void;
-  onRemoveItem: (id: number, size: string | undefined) => void;
 }
 
 const CartSidebar: React.FC<CartSidebarProps> = ({ 
   isOpen, 
-  onClose, 
-  cartItems, 
-  onUpdateQuantity, 
-  onRemoveItem 
+  onClose
 }) => {
+  const [cartItems, setCartItems] = useState<CartItem[]>([]);
+
+  // Load cart from localStorage
+  const loadCart = (): CartItem[] => {
+    if (typeof window === 'undefined') return [];
+    const cart = localStorage.getItem('cart');
+    return cart ? JSON.parse(cart) : [];
+  };
+
+  // Save cart to localStorage
+  const saveCart = (cart: CartItem[]) => {
+    if (typeof window === 'undefined') return;
+    localStorage.setItem('cart', JSON.stringify(cart));
+  };
+
+  // Load cart when sidebar opens
+  useEffect(() => {
+    if (isOpen) {
+      setCartItems(loadCart());
+    }
+  }, [isOpen]);
+
+  // Update quantity
+  const onUpdateQuantity = (id: number, size: string | undefined, newQuantity: number) => {
+    if (newQuantity < 1) return;
+
+    const updatedCart = cartItems.map(item => {
+      if (item.id === id && item.selectedSize === size) {
+        return { ...item, quantity: newQuantity };
+      }
+      return item;
+    });
+
+    setCartItems(updatedCart);
+    saveCart(updatedCart);
+  };
+
+  // Remove item from cart
+  const onRemoveItem = (id: number, size: string | undefined) => {
+    const updatedCart = cartItems.filter(
+      item => !(item.id === id && item.selectedSize === size)
+    );
+
+    setCartItems(updatedCart);
+    saveCart(updatedCart);
+  };
+
   // Calculate subtotal
   const subtotal = cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
 
@@ -58,12 +98,13 @@ const CartSidebar: React.FC<CartSidebarProps> = ({
           <h2 className="text-lg font-normal text-[#4a4a4a]">
             Cart {cartItems.length > 0 && <span className="text-[#999999]">{cartItems.length}</span>}
           </h2>
-           <div className="absolute top-3 sm:top-4 sm:right-6 bg-gray-100 hover:bg-gray-200 rounded-full p-2 transition-colors flex items-center justify-center">
-            <HoverCloseButton 
+          <div className="bg-gray-100 hover:bg-gray-200 rounded-full p-2 transition-colors flex items-center justify-center cursor-pointer">
+            <button
               onClick={onClose}
-              size={22}
-              color="#666666"
-            />
+              aria-label="Close cart"
+            >
+              <X size={22} color="#666666" />
+            </button>
           </div>
         </div>
 
@@ -173,7 +214,7 @@ const CartSidebar: React.FC<CartSidebarProps> = ({
             <Link href='/cart'>
               <button
                 onClick={onClose}
-                className="w-full py-3.5 px-6 border-2 border-[#2b2b2b] text-[#2b2b2b] hover:bg-[#2b2b2b] hover:text-white transition-all duration-200 text-sm font-normal"
+                className="w-full py-3.5 px-6 border-2 mb-6 border-[#2b2b2b] text-[#2b2b2b] hover:bg-[#2b2b2b] hover:text-white transition-all duration-200 text-sm font-normal"
               >
                 View Cart
               </button>
@@ -182,6 +223,7 @@ const CartSidebar: React.FC<CartSidebarProps> = ({
             {cartItems.length > 0 && (
               <Link href='/checkout'>
                 <button
+                  onClick={onClose}
                   className="w-full py-3.5 px-6 bg-[#2b2b2b] text-white hover:bg-black transition-all duration-200 text-sm font-normal"
                 >
                   Checkout

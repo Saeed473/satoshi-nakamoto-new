@@ -1,5 +1,7 @@
 'use client'
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from 'next/navigation';
+import { supabase } from "@/utils/supabase";
 
 // Product interface
 interface Product {
@@ -22,16 +24,24 @@ interface Product {
   discount_value?: number;
 }
 
+interface CartItem extends Product {
+  quantity: number;
+  selectedSize?: string;
+}
+
 interface ProductDetailPageProps {
   product: Product;
   onClose: () => void;
+  onOpenCart?: () => void; // Callback to open cart sidebar
 }
 
-const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, onClose }) => {
+const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, onClose, onOpenCart }) => {
+  const router = useRouter();
   const [quantity, setQuantity] = useState(1);
   const [selectedSize, setSelectedSize] = useState('');
   const [activeAccordion, setActiveAccordion] = useState<'description' | 'additional' | null>(null);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
+const [isInWishlist, setIsInWishlist] = useState(false);
 
   // Get all available images
   const allImages = product.images && product.images.length > 0 
@@ -46,18 +56,165 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, onClose 
     setQuantity(quantity + 1);
   };
 
+  // Load cart from localStorage
+  const loadCart = (): CartItem[] => {
+    if (typeof window === 'undefined') return [];
+    const cart = localStorage.getItem('cart');
+    return cart ? JSON.parse(cart) : [];
+  };
+
+  // Save cart to localStorage
+  const saveCart = (cart: CartItem[]) => {
+    if (typeof window === 'undefined') return;
+    localStorage.setItem('cart', JSON.stringify(cart));
+    // Dispatch custom event to notify cart updates
+    window.dispatchEvent(new Event('cartUpdated'));
+  };
+
+  const loadWishlist = () => {
+  if (typeof window === 'undefined') return [];
+  const wishlist = localStorage.getItem('wishlist');
+  return wishlist ? JSON.parse(wishlist) : [];
+};
+
+// Save wishlist to localStorage
+const saveWishlist = (wishlist: any[]) => {
+  if (typeof window === 'undefined') return;
+  localStorage.setItem('wishlist', JSON.stringify(wishlist));
+  window.dispatchEvent(new Event('wishlistUpdated'));
+};
+
+// Check if product is in wishlist
+const checkWishlistStatus = () => {
+  const wishlist = loadWishlist();
+  const exists = wishlist.some((item: any) => item.id === product.id);
+  setIsInWishlist(exists);
+};
+
   const handleAddToCart = () => {
+    // Check if size is required but not selected
     if (product.sizes && product.sizes.length > 0 && !selectedSize) {
       alert('Please select a size');
       return;
     }
-    console.log('Added to cart:', { product, quantity, selectedSize });
-    alert('Product added to cart!');
+
+    // Create cart item
+    const cartItem: CartItem = {
+      ...product,
+      quantity: quantity,
+      selectedSize: selectedSize || undefined
+    };
+
+    // Get existing cart
+    const existingCart = loadCart();
+
+    // Check if item already exists (same id and size)
+    const existingItemIndex = existingCart.findIndex(
+      item => item.id === product.id && item.selectedSize === (selectedSize || undefined)
+    );
+
+    let updatedCart: CartItem[];
+
+    if (existingItemIndex > -1) {
+      // Item exists, update quantity
+      updatedCart = [...existingCart];
+      updatedCart[existingItemIndex].quantity += quantity;
+    } else {
+      // New item, add to cart
+      updatedCart = [...existingCart, cartItem];
+    }
+
+    // Save to localStorage
+    saveCart(updatedCart);
+ alert('Added to cart');
+  router.push('/cart');
+    // Open cart sidebar automatically
+    if (onOpenCart) {
+      onOpenCart();
+    }
+    
+    // Reset quantity and size
+    setQuantity(1);
+    setSelectedSize('');
+  };
+
+  const handleBuyNow = () => {
+    // Check if size is required but not selected
+    if (product.sizes && product.sizes.length > 0 && !selectedSize) {
+      alert('Please select a size');
+      return;
+    }
+
+    // Create cart item
+    const cartItem: CartItem = {
+      ...product,
+      quantity: quantity,
+      selectedSize: selectedSize || undefined
+    };
+
+    // Get existing cart
+    const existingCart = loadCart();
+
+    // Check if item already exists (same id and size)
+    const existingItemIndex = existingCart.findIndex(
+      item => item.id === product.id && item.selectedSize === (selectedSize || undefined)
+    );
+
+    let updatedCart: CartItem[];
+
+    if (existingItemIndex > -1) {
+      // Item exists, update quantity
+      updatedCart = [...existingCart];
+      updatedCart[existingItemIndex].quantity += quantity;
+    } else {
+      // New item, add to cart
+      updatedCart = [...existingCart, cartItem];
+    }
+
+    // Save to localStorage
+    saveCart(updatedCart);
+
+    // Navigate to checkout page
+    router.push('/checkout');
   };
 
   const toggleAccordion = (section: 'description' | 'additional') => {
     setActiveAccordion(activeAccordion === section ? null : section);
   };
+
+
+useEffect(() => {
+  checkWishlistStatus();
+}, [product.id]);
+
+const handleAddToWishlist = () => {
+  const wishlist = loadWishlist();
+  const existingIndex = wishlist.findIndex((item: any) => item.id === product.id);
+
+  if (existingIndex > -1) {
+    // Remove from wishlist
+    wishlist.splice(existingIndex, 1);
+    saveWishlist(wishlist);
+    setIsInWishlist(false);
+    alert('Removed from wishlist');
+  } else {
+    // Add to wishlist - FIXED VERSION
+    const wishlistItem = {
+      id: product.id,
+      product_id: product.id,
+      product_name: product.name,
+      product_price: product.price || 0, // Safety check
+      product_image: product.image,
+      created_at: new Date().toISOString()
+    };
+    wishlist.push(wishlistItem);
+    saveWishlist(wishlist);
+    setIsInWishlist(true);
+    alert('Added to wishlist!');
+    router.push('/favourite')
+  }
+};
+  
 
   return (
     <div className="w-full bg-white">
@@ -191,19 +348,31 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, onClose 
 
             {/* Buy Now Button */}
             <button 
-              onClick={handleAddToCart}
+              onClick={handleBuyNow}
               className="w-full border-2 border-gray-900 text-gray-900 py-3 px-8 hover:bg-gray-900 hover:text-white transition-all duration-200 text-sm font-medium tracking-wide"
             >
               Buy Now
             </button>
 
             {/* Add to Wishlist */}
-            <button className="w-full bg-gray-100 text-gray-600 py-3 px-8 hover:bg-gray-200 transition-all duration-200 text-sm font-normal flex items-center justify-center gap-2">
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-              </svg>
-              Add to wishlist
-            </button>
+           <button 
+  onClick={handleAddToWishlist}
+  className={`w-full py-3 px-8 transition-all duration-200 text-sm font-normal flex items-center justify-center gap-2 ${
+    isInWishlist 
+      ? 'bg-red-50 text-red-600 hover:bg-red-100 border border-red-200' 
+      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+  }`}
+>
+  <svg 
+    className="w-4 h-4" 
+    fill={isInWishlist ? "currentColor" : "none"} 
+    stroke="currentColor" 
+    viewBox="0 0 24 24"
+  >
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+  </svg>
+  {isInWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
+</button>
 
             {/* Accordion - Description */}
             {product.description && (
