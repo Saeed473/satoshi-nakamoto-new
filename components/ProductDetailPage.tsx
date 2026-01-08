@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from 'next/navigation';
 import { supabase } from "@/utils/supabase";
+import Toast from "./Toast";
 
 // Product interface
 interface Product {
@@ -42,7 +43,7 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, onClose,
   const [activeAccordion, setActiveAccordion] = useState<'description' | 'additional' | null>(null);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
 const [isInWishlist, setIsInWishlist] = useState(false);
-
+const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'info'; productImage?: string } | null>(null);
   // Get all available images
   const allImages = product.images && product.images.length > 0 
     ? product.images 
@@ -92,91 +93,112 @@ const checkWishlistStatus = () => {
 };
 
   const handleAddToCart = () => {
-    // Check if size is required but not selected
-    if (product.sizes && product.sizes.length > 0 && !selectedSize) {
-      alert('Please select a size');
-      return;
-    }
+  // Check if size is required but not selected
+  if (product.sizes && product.sizes.length > 0 && !selectedSize) {
+    setToast({
+      message: 'Please select a size',
+      type: 'error'
+    });
+    return;
+  }
 
-    // Create cart item
-    const cartItem: CartItem = {
-      ...product,
-      quantity: quantity,
-      selectedSize: selectedSize || undefined
-    };
-
-    // Get existing cart
-    const existingCart = loadCart();
-
-    // Check if item already exists (same id and size)
-    const existingItemIndex = existingCart.findIndex(
-      item => item.id === product.id && item.selectedSize === (selectedSize || undefined)
-    );
-
-    let updatedCart: CartItem[];
-
-    if (existingItemIndex > -1) {
-      // Item exists, update quantity
-      updatedCart = [...existingCart];
-      updatedCart[existingItemIndex].quantity += quantity;
-    } else {
-      // New item, add to cart
-      updatedCart = [...existingCart, cartItem];
-    }
-
-    // Save to localStorage
-    saveCart(updatedCart);
- alert('Added to cart');
-  router.push('/cart');
-    // Open cart sidebar automatically
-    if (onOpenCart) {
-      onOpenCart();
-    }
-    
-    // Reset quantity and size
-    setQuantity(1);
-    setSelectedSize('');
+  // Create cart item
+  const cartItem: CartItem = {
+    ...product,
+    quantity: quantity,
+    selectedSize: selectedSize || undefined
   };
+
+  // Get existing cart
+  const existingCart = loadCart();
+
+  // Check if item already exists (same id and size)
+  const existingItemIndex = existingCart.findIndex(
+    item => item.id === product.id && item.selectedSize === (selectedSize || undefined)
+  );
+
+  let updatedCart: CartItem[];
+
+  if (existingItemIndex > -1) {
+    // Item exists, update quantity
+    updatedCart = [...existingCart];
+    updatedCart[existingItemIndex].quantity += quantity;
+  } else {
+    // New item, add to cart
+    updatedCart = [...existingCart, cartItem];
+  }
+
+  // Save to localStorage
+  saveCart(updatedCart);
+
+  // Show toast notification
+  setToast({
+    message: `"${product.name}" has been added to your cart`,
+    type: 'success',
+    productImage: product.image
+  });
+
+  // Open cart sidebar automatically
+  if (onOpenCart) {
+    setTimeout(() => {
+      onOpenCart();
+    }, 1000);
+  }
+  
+  // Reset quantity and size
+  setQuantity(1);
+  setSelectedSize('');
+};
 
   const handleBuyNow = () => {
-    // Check if size is required but not selected
-    if (product.sizes && product.sizes.length > 0 && !selectedSize) {
-      alert('Please select a size');
-      return;
-    }
+  // Check if size is required but not selected
+  if (product.sizes && product.sizes.length > 0 && !selectedSize) {
+    setToast({
+      message: 'Please select a size',
+      type: 'error'
+    });
+    return;
+  }
 
-    // Create cart item
-    const cartItem: CartItem = {
-      ...product,
-      quantity: quantity,
-      selectedSize: selectedSize || undefined
-    };
-
-    // Get existing cart
-    const existingCart = loadCart();
-
-    // Check if item already exists (same id and size)
-    const existingItemIndex = existingCart.findIndex(
-      item => item.id === product.id && item.selectedSize === (selectedSize || undefined)
-    );
-
-    let updatedCart: CartItem[];
-
-    if (existingItemIndex > -1) {
-      // Item exists, update quantity
-      updatedCart = [...existingCart];
-      updatedCart[existingItemIndex].quantity += quantity;
-    } else {
-      // New item, add to cart
-      updatedCart = [...existingCart, cartItem];
-    }
-
-    // Save to localStorage
-    saveCart(updatedCart);
-
-    // Navigate to checkout page
-    router.push('/checkout');
+  // Create cart item
+  const cartItem: CartItem = {
+    ...product,
+    quantity: quantity,
+    selectedSize: selectedSize || undefined
   };
+
+  // Get existing cart
+  const existingCart = loadCart();
+
+  // Check if item already exists (same id and size)
+  const existingItemIndex = existingCart.findIndex(
+    item => item.id === product.id && item.selectedSize === (selectedSize || undefined)
+  );
+
+  let updatedCart: CartItem[];
+
+  if (existingItemIndex > -1) {
+    // Item exists, update quantity
+    updatedCart = [...existingCart];
+    updatedCart[existingItemIndex].quantity += quantity;
+  } else {
+    // New item, add to cart
+    updatedCart = [...existingCart, cartItem];
+  }
+
+  // Save to localStorage
+  saveCart(updatedCart);
+
+  // Show toast and redirect
+  setToast({
+    message: 'Redirecting to checkout...',
+    type: 'info'
+  });
+
+  setTimeout(() => {
+    router.push('/checkout');
+  }, 1000);
+};
 
   const toggleAccordion = (section: 'description' | 'additional') => {
     setActiveAccordion(activeAccordion === section ? null : section);
@@ -196,25 +218,31 @@ const handleAddToWishlist = () => {
     wishlist.splice(existingIndex, 1);
     saveWishlist(wishlist);
     setIsInWishlist(false);
-    alert('Removed from wishlist');
+    setToast({
+      message: `"${product.name}" has been removed from your wishlist`,
+      type: 'success',
+      productImage: product.image
+    });
   } else {
-    // Add to wishlist - FIXED VERSION
+    // Add to wishlist
     const wishlistItem = {
       id: product.id,
       product_id: product.id,
       product_name: product.name,
-      product_price: product.price || 0, // Safety check
+      product_price: product.price || 0,
       product_image: product.image,
       created_at: new Date().toISOString()
     };
     wishlist.push(wishlistItem);
     saveWishlist(wishlist);
     setIsInWishlist(true);
-    alert('Added to wishlist!');
-    router.push('/favourite')
+    setToast({
+      message: `"${product.name}" has been added to your wishlist`,
+      type: 'success',
+      productImage: product.image
+    });
   }
 };
-  
 
   return (
     <div className="w-full bg-white">
@@ -472,6 +500,14 @@ const handleAddToWishlist = () => {
           </div>
         </div>
       </div>
+      {toast && (
+        <Toast
+          message={toast.message}
+          type={toast.type}
+          productImage={toast.productImage}
+          onClose={() => setToast(null)}
+        />
+      )}
     </div>
   );
 };

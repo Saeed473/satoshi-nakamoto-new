@@ -11,9 +11,59 @@ import SearchDropdown from './SearchDropdown';
 const Header: React.FC = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
-const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
-const [isCartOpen, setIsCartOpen] = useState(false);
-const [isSearchbarOpen, setIsSearchbarOpen] = useState(false);
+  const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+  const [isCartOpen, setIsCartOpen] = useState(false);
+  const [isSearchbarOpen, setIsSearchbarOpen] = useState(false);
+  const [cartItemCount, setCartItemCount] = useState(0);
+  const [wishlistItemCount, setWishlistItemCount] = useState(0);
+
+  // Function to get cart count
+  const getCartCount = () => {
+    if (typeof window === 'undefined') return 0;
+    const cart = localStorage.getItem('cart');
+    if (cart) {
+      const cartItems = JSON.parse(cart);
+      return cartItems.reduce((total: number, item: any) => total + item.quantity, 0);
+    }
+    return 0;
+  };
+
+  // Function to get wishlist count
+  const getWishlistCount = () => {
+    if (typeof window === 'undefined') return 0;
+    const wishlist = localStorage.getItem('wishlist');
+    if (wishlist) {
+      const wishlistItems = JSON.parse(wishlist);
+      return wishlistItems.length;
+    }
+    return 0;
+  };
+
+  // Load counts on mount
+  useEffect(() => {
+    setCartItemCount(getCartCount());
+    setWishlistItemCount(getWishlistCount());
+  }, []);
+
+  // Listen for storage changes
+  useEffect(() => {
+    const handleStorageChange = () => {
+      setCartItemCount(getCartCount());
+      setWishlistItemCount(getWishlistCount());
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    
+    // Custom events for same-tab updates
+    window.addEventListener('cartUpdated', handleStorageChange);
+    window.addEventListener('wishlistUpdated', handleStorageChange);
+
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('cartUpdated', handleStorageChange);
+      window.removeEventListener('wishlistUpdated', handleStorageChange);
+    };
+  }, []);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -30,7 +80,6 @@ const [isSearchbarOpen, setIsSearchbarOpen] = useState(false);
 
   const navItems = [
     { name: 'Home', href: '/' },
-    // { name: 'Shop', href: '/shop'},
     { name: 'New Arrivals', href: '/new-arrivals' },
     { name: 'T-Shirt', href: '/t-shirt' },
     { name: 'Hoodie', href: '/hoodie' },
@@ -50,7 +99,7 @@ const [isSearchbarOpen, setIsSearchbarOpen] = useState(false);
         {/* Top bar with icons and logo */}
         <div className="flex items-center justify-between h-20">
           {/* Left - Menu icon (mobile only) */}
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-10">
             <button 
               className="md:hidden text-gray-800 hover:text-gray-900 transition-colors cursor-pointer"
               onClick={() => setIsMenuOpen(!isMenuOpen)}
@@ -61,21 +110,26 @@ const [isSearchbarOpen, setIsSearchbarOpen] = useState(false);
             
             {/* Desktop icons */}
             <Link href="/favourite" aria-label="Wishlist">
-            <button 
-              className="hidden md:block text-gray-800 hover:text-gray-900 transition-colors cursor-pointer"
-              aria-label="Wishlist"
-            >
-              <Heart size={24} strokeWidth={1.6} />
-            </button>
+              <button 
+                className="hidden md:block relative text-gray-800 hover:text-gray-900 transition-colors cursor-pointer"
+                aria-label="Wishlist"
+              >
+                <Heart size={24} strokeWidth={1.6} />
+                {wishlistItemCount > 0 && (
+                  <span className="absolute top-1 -right-5 bg-gray-300 text-white text-xs font-medium rounded-full h-4.5 w-4.5 flex items-center justify-center">
+                    {wishlistItemCount > 99 ? '99+' : wishlistItemCount}
+                  </span>
+                )}
+              </button>
             </Link>
             
-          <button 
-           onClick={() => setIsLoginModalOpen(true)}
-          className="hidden md:block text-gray-800 hover:text-gray-900 transition-colors cursor-pointer"
-          aria-label="Account">
-        <User size={24} strokeWidth={1.6} />
-         </button>
-
+            <button 
+              onClick={() => setIsLoginModalOpen(true)}
+              className="hidden md:block text-gray-800 hover:text-gray-900 transition-colors cursor-pointer"
+              aria-label="Account"
+            >
+              <User size={24} strokeWidth={1.6} />
+            </button>
           </div>
 
           {/* Center logo */}
@@ -95,18 +149,25 @@ const [isSearchbarOpen, setIsSearchbarOpen] = useState(false);
           {/* Right icons */}
           <div className="flex items-center gap-6">
             <button 
-            onClick={() => setIsSearchbarOpen(true)}
+              onClick={() => setIsSearchbarOpen(true)}
               className="hidden md:block text-gray-800 hover:text-gray-900 transition-colors cursor-pointer"
               aria-label="Search"
             >
               <Search size={24} strokeWidth={1.6} />
             </button>
+            
+            {/* Cart Icon with Badge */}
             <button 
-             onClick={() => setIsCartOpen(true)}
-              className="text-gray-800 hover:text-gray-900 transition-colors cursor-pointer"
+              onClick={() => setIsCartOpen(true)}
+              className="relative text-gray-800 hover:text-gray-900 transition-colors cursor-pointer"
               aria-label="Shopping cart"
             >
               <ShoppingCart size={24} strokeWidth={1.6} />
+              {cartItemCount > 0 && (
+                <span className="absolute top-1 -right-5 bg-black text-white text-xs font-medium rounded-full h-4.5 w-4.5 flex items-center justify-center">
+                  {cartItemCount > 99 ? '99+' : cartItemCount}
+                </span>
+              )}
             </button>
           </div>
         </div>
@@ -180,16 +241,22 @@ const [isSearchbarOpen, setIsSearchbarOpen] = useState(false);
           {/* Mobile menu footer icons */}
           <div className="px-6 py-4 border-t border-gray-200">
             <div className="flex items-center justify-around">
-                  <Link href="/favourite" aria-label="Wishlist">
-              <button 
-                className="text-gray-600 hover:text-gray-900 transition-colors"
-                aria-label="Wishlist"
-              >
-                <Heart size={24} strokeWidth={1.6} />
-              </button>
+              <Link href="/favourite" aria-label="Wishlist">
+                <button 
+                  className="relative text-gray-600 hover:text-gray-900 transition-colors"
+                  aria-label="Wishlist"
+                >
+                  <Heart size={24} strokeWidth={1.6} />
+                  {wishlistItemCount > 0 && (
+                    <span className="absolute -top-2 -right-2 bg-red-500 text-white text-xs font-medium rounded-full h-5 w-5 flex items-center justify-center">
+                      {wishlistItemCount > 99 ? '99+' : wishlistItemCount}
+                    </span>
+                  )}
+                </button>
               </Link>
+              
               <button 
-              onClick={() => setIsLoginModalOpen(true)}
+                onClick={() => setIsLoginModalOpen(true)}
                 className="text-gray-600 hover:text-gray-900 transition-colors"
                 aria-label="Account"
               >
@@ -197,6 +264,7 @@ const [isSearchbarOpen, setIsSearchbarOpen] = useState(false);
               </button>
               
               <button 
+                onClick={() => setIsSearchbarOpen(true)}
                 className="text-gray-600 hover:text-gray-900 transition-colors"
                 aria-label="Search"
               >
@@ -208,21 +276,19 @@ const [isSearchbarOpen, setIsSearchbarOpen] = useState(false);
       </div>
     </header>
 
-     <LoginModal
+    <LoginModal
       isOpen={isLoginModalOpen}
       onClose={() => setIsLoginModalOpen(false)}
-      />
-       <CartSidebar 
-        isOpen={isCartOpen}
-        onClose={() => setIsCartOpen(false)}
-        /> 
+    />
+    <CartSidebar 
+      isOpen={isCartOpen}
+      onClose={() => setIsCartOpen(false)}
+    /> 
     <SearchDropdown 
-    isOpen={isSearchbarOpen} 
-    onClose={() => setIsSearchbarOpen(false)}
+      isOpen={isSearchbarOpen} 
+      onClose={() => setIsSearchbarOpen(false)}
     />
     </>
-
-
   );
 };
 

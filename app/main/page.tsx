@@ -12,7 +12,7 @@ import {
   CartItem 
 } from "@/utils/cartUtils";
 
-// Product interface (matches your database schema)
+// Product interface
 interface Product {
   id: number;
   name: string;
@@ -33,6 +33,56 @@ interface Product {
   discount_value?: number;
 }
 
+// Toast Component with Product Info
+interface ToastProps {
+  productName: string;
+  productImage: string;
+  action: 'added' | 'removed';
+  onClose: () => void;
+}
+
+const Toast: React.FC<ToastProps> = ({ productName, productImage, action, onClose }) => {
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      onClose();
+    }, 3000);
+
+    return () => clearTimeout(timer);
+  }, [onClose]);
+
+  return (
+    <div className="fixed top-20 right-4 z-9999 animate-slide-in">
+      <div className="flex items-start gap-3 bg-white border border-gray-200 rounded-lg shadow-2xl p-4 min-w-[320px] max-w-100">
+        {/* Product Image */}
+        <div className="shrink-0 w-16 h-16 bg-gray-100 rounded overflow-hidden">
+          <img
+            src={productImage}
+            alt={productName}
+            className="w-full h-full object-cover"
+          />
+        </div>
+
+        {/* Content */}
+        <div className="flex-1 min-w-0">
+          <p className="text-sm text-gray-900 font-medium mb-1">
+            "{productName}" has been {action} {action === 'added' ? 'to' : 'from'} your wishlist
+          </p>
+        </div>
+
+        {/* Close Button */}
+        <button 
+          onClick={onClose} 
+          className="shrink-0 text-gray-400 hover:text-gray-600 transition-colors"
+        >
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  );
+};
+
 const SatoshiCollection: React.FC = () => {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -41,7 +91,38 @@ const SatoshiCollection: React.FC = () => {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [wishlistItems, setWishlistItems] = useState<number[]>([]);
+  const [toast, setToast] = useState<{ productName: string; productImage: string; action: 'added' | 'removed' } | null>(null);
   const router = useRouter();
+
+  // Wishlist utility functions
+  const loadWishlist = (): any[] => {
+    if (typeof window === 'undefined') return [];
+    try {
+      const wishlist = localStorage.getItem('wishlist');
+      return wishlist ? JSON.parse(wishlist) : [];
+    } catch (error) {
+      console.error('Failed to load wishlist:', error);
+      return [];
+    }
+  };
+
+  const saveWishlist = (wishlist: any[]): void => {
+    if (typeof window === 'undefined') return;
+    try {
+      localStorage.setItem('wishlist', JSON.stringify(wishlist));
+      window.dispatchEvent(new Event('wishlistUpdated'));
+    } catch (error) {
+      console.error('Failed to save wishlist:', error);
+    }
+  };
+
+  // Load wishlist IDs
+  const loadWishlistIds = () => {
+    const wishlist = loadWishlist();
+    const ids = wishlist.map((item: any) => item.id || item.product_id);
+    setWishlistItems(ids);
+  };
 
   // Fetch products using apiRequest
   useEffect(() => {
@@ -74,10 +155,61 @@ const SatoshiCollection: React.FC = () => {
     fetchProducts();
   }, []);
 
-  // Load cart from storage
+  // Load cart and wishlist from storage
   useEffect(() => {
     setCartItems(getCartFromStorage());
+    loadWishlistIds();
+
+    // Listen for wishlist updates
+    const handleWishlistUpdate = () => {
+      loadWishlistIds();
+    };
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('wishlistUpdated', handleWishlistUpdate);
+      return () => window.removeEventListener('wishlistUpdated', handleWishlistUpdate);
+    }
   }, []);
+
+  // Handle wishlist toggle
+  const handleWishlistToggle = (e: React.MouseEvent, product: Product) => {
+    e.stopPropagation();
+    
+    const wishlist = loadWishlist();
+    const existingIndex = wishlist.findIndex((item: any) => 
+      (item.id === product.id || item.product_id === product.id)
+    );
+
+    if (existingIndex > -1) {
+      // Remove from wishlist
+      wishlist.splice(existingIndex, 1);
+      saveWishlist(wishlist);
+      setWishlistItems(prev => prev.filter(id => id !== product.id));
+      setToast({
+        productName: product.name,
+        productImage: product.image,
+        action: 'removed'
+      });
+    } else {
+      // Add to wishlist
+      const wishlistItem = {
+        id: product.id,
+        product_id: product.id,
+        product_name: product.name,
+        product_price: product.price || 0,
+        product_image: product.image,
+        created_at: new Date().toISOString()
+      };
+      wishlist.push(wishlistItem);
+      saveWishlist(wishlist);
+      setWishlistItems(prev => [...prev, product.id]);
+      setToast({
+        productName: product.name,
+        productImage: product.image,
+        action: 'added'
+      });
+    }
+  };
 
   const openQuickView = (product: Product) => {
     setSelectedProduct(product);
@@ -89,16 +221,14 @@ const SatoshiCollection: React.FC = () => {
     setSelectedProduct(null);
   };
 
-  // ✅ Function to open cart sidebar
   const handleOpenCart = () => {
-    console.log('Opening cart sidebar...'); // Debug log
     setCartOpen(true);
   };
 
   const handleAddToCart = (item: CartItem) => {
     const updatedCart = addToCart(item);
     setCartItems(updatedCart);
-    setCartOpen(true); // This opens cart when using handleAddToCart
+    setCartOpen(true);
   };
 
   const handleUpdateQuantity = (id: number, size: string | undefined, newQuantity: number) => {
@@ -113,6 +243,11 @@ const SatoshiCollection: React.FC = () => {
 
   const handleProductClick = (productId: number) => {
     router.push(`/product/${productId}`);
+  };
+
+  // Check if product is in wishlist
+  const isInWishlist = (productId: number): boolean => {
+    return wishlistItems.includes(productId);
   };
 
   // Loading State
@@ -235,108 +370,133 @@ const SatoshiCollection: React.FC = () => {
 
         {/* Products Grid */}
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-6">
-          {products.map((product) => (
-            <div key={product.id} className="group cursor-pointer">
-              {/* Product Image */}
-              <div 
-                className="relative bg-gray-100 mb-3 sm:mb-4 overflow-hidden shadow-md hover:shadow-xl transition-shadow duration-300"
-                onClick={() => handleProductClick(product.id)}
-              >
-                <div className="aspect-3/4 relative">
-                  <img 
-                    src={product.image} 
-                    alt={product.name} 
-                    className="w-full h-full object-cover transition-transform duration-500 ease-in-out group-hover:scale-110 group-hover:-translate-y-2" 
-                  />
+          {products.map((product) => {
+            const inWishlist = isInWishlist(product.id);
+            
+            return (
+              <div key={product.id} className="group cursor-pointer">
+                {/* Product Image */}
+                <div 
+                  className="relative bg-gray-100 mb-3 sm:mb-4 overflow-hidden shadow-md hover:shadow-xl transition-shadow duration-300"
+                  onClick={() => handleProductClick(product.id)}
+                >
+                  <div className="aspect-3/4 relative">
+                    <img 
+                      src={product.image} 
+                      alt={product.name} 
+                      className="w-full h-full object-cover transition-transform duration-500 ease-in-out group-hover:scale-110 group-hover:-translate-y-2"
+                      loading="lazy"
+                    />
+                  </div>
+                  
+                  {/* Icons overlay */}
+                  <div className="absolute top-2 sm:top-3 right-2 sm:right-3 flex flex-col gap-1.5 sm:gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                    {/* Add to Wishlist */}
+                    <div className="flex items-center gap-1 sm:gap-2 group/icon justify-end">
+                      <span className="hidden lg:block text-xs sm:text-sm font-medium text-white bg-black/50 z-50 px-2 sm:px-3 py-1 rounded-md opacity-0 group-hover/icon:opacity-100 transition-opacity duration-200 whitespace-nowrap shadow-md">
+                        {inWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
+                      </span>
+                      <button 
+                        onClick={(e) => handleWishlistToggle(e, product)}
+                        className="w-8 h-8 sm:w-10 sm:h-10 bg-gray-200 rounded-full flex items-center justify-center group-hover/icon:bg-white transition-all shadow-md shrink-0"
+                        aria-label={inWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
+                      >
+                        <svg 
+                          className={`w-4 h-4 sm:w-5 sm:h-5 transition-colors ${
+                            inWishlist 
+                              ? 'text-gray-700' 
+                              : 'text-gray-400 group-hover/icon:text-gray-700'
+                          }`}
+                          fill={inWishlist ? "currentColor" : "none"}
+                          stroke="currentColor" 
+                          viewBox="0 0 24 24"
+                          aria-hidden="true"
+                        >
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                        </svg>
+                      </button>
+                    </div>
+
+                    {/* Quick View */}
+                    <div className="flex items-center gap-1 sm:gap-2 group/icon justify-end">
+                      <span className="hidden lg:block text-xs sm:text-sm font-medium text-white bg-black/80 z-50 px-2 sm:px-3 py-1 rounded-md opacity-0 group-hover/icon:opacity-100 transition-opacity duration-200 whitespace-nowrap shadow-md">
+                        Quick view
+                      </span>
+                      <button 
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openQuickView(product);
+                        }}
+                        className="w-8 h-8 sm:w-10 sm:h-10 bg-gray-200 rounded-full flex items-center justify-center hover:bg-white transition-all shadow-md shrink-0"
+                        aria-label="Quick view product"
+                      >
+                        <svg className="w-4 h-4 sm:w-5 sm:h-5 text-gray-400 group-hover/icon:text-gray-700 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                        </svg>
+                      </button>
+                    </div>
+
+                    {/* Add to Cart */}
+                    <div className="flex items-center gap-1 sm:gap-2 group/icon justify-end">
+                      <span className="hidden lg:block text-xs sm:text-sm font-medium text-white bg-black/80 z-50 px-2 sm:px-3 py-1 rounded-md opacity-0 group-hover/icon:opacity-100 transition-opacity duration-200 whitespace-nowrap shadow-md">
+                        Select options
+                      </span>
+                      <button 
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleProductClick(product.id);
+                        }}
+                        className="w-8 h-8 sm:w-10 sm:h-10 bg-gray-200 rounded-full flex items-center justify-center hover:bg-white transition-all shadow-md shrink-0"
+                        aria-label="Add to cart or select options"
+                      >
+                        <svg className="w-4 h-4 sm:w-5 sm:h-5 text-gray-400 group-hover/icon:text-gray-700 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
                 </div>
-                
-                {/* Icons overlay */}
-                <div className="absolute top-2 sm:top-3 right-2 sm:right-3 flex flex-col gap-1.5 sm:gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                  {/* Add to Wishlist */}
-                  <div className="flex items-center gap-1 sm:gap-2 group/icon justify-end">
-                    <span className="hidden lg:block text-xs sm:text-sm font-medium text-white bg-black/50 z-50 px-2 sm:px-3 py-1 rounded-md opacity-0 group-hover/icon:opacity-100 transition-opacity duration-200 whitespace-nowrap shadow-md">
-                      Add to wishlist
-                    </span>
-                    <button 
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleProductClick(product.id);
-                      }}
-                      className="w-8 h-8 sm:w-10 sm:h-10 bg-gray-200 rounded-full flex items-center justify-center group-hover/icon:bg-white transition-all shadow-md shrink-0"
-                    >
-                      <svg className="w-4 h-4 sm:w-5 sm:h-5 text-gray-400 group-hover/icon:text-gray-700 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-                      </svg>
-                    </button>
-                  </div>
 
-                  {/* Quick View */}
-                  <div className="flex items-center gap-1 sm:gap-2 group/icon justify-end">
-                    <span className="hidden lg:block text-xs sm:text-sm font-medium text-white bg-black/80 z-50 px-2 sm:px-3 py-1 rounded-md opacity-0 group-hover/icon:opacity-100 transition-opacity duration-200 whitespace-nowrap shadow-md">
-                      Quick view
+                {/* Product Info */}
+                <div className="text-left px-1">
+                  <h3 className="text-xs sm:text-sm font-medium text-gray-800 mb-1 sm:mb-2 uppercase tracking-wide line-clamp-2" style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}>
+                    {product.name}
+                  </h3>
+                  <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                    {product.originalPrice && (
+                      <span className="text-gray-400 line-through text-xs sm:text-sm" style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}>
+                        ${product.originalPrice.toFixed(2)}
+                      </span>
+                    )}
+                    <span className="text-gray-900 font-medium text-sm sm:text-base" style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}>
+                      ${product.price.toFixed(2)}
                     </span>
-                    <button 
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        openQuickView(product);
-                      }}
-                      className="w-8 h-8 sm:w-10 sm:h-10 bg-gray-200 rounded-full flex items-center justify-center group-hover/icon:bg-white transition-all shadow-md shrink-0"
-                    >
-                      <svg className="w-4 h-4 sm:w-5 sm:h-5 text-gray-400 group-hover/icon:text-gray-700 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                      </svg>
-                    </button>
-                  </div>
-
-                  {/* Add to Cart */}
-                  <div className="flex items-center gap-1 sm:gap-2 group/icon justify-end">
-                    <span className="hidden lg:block text-xs sm:text-sm font-medium text-white bg-black/80 z-50 px-2 sm:px-3 py-1 rounded-md opacity-0 group-hover/icon:opacity-100 transition-opacity duration-200 whitespace-nowrap shadow-md">
-                      Select options
-                    </span>
-                    <button 
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleProductClick(product.id);
-                      }}
-                      className="w-8 h-8 sm:w-10 sm:h-10 bg-gray-200 rounded-full flex items-center justify-center group-hover/icon:bg-white transition-all shadow-md shrink-0"
-                    >
-                      <svg className="w-4 h-4 sm:w-5 sm:h-5 text-gray-400 group-hover/icon:text-gray-700 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
-                      </svg>
-                    </button>
                   </div>
                 </div>
               </div>
-
-              {/* Product Info */}
-              <div className="text-left px-1">
-                <h3 className="text-xs sm:text-sm font-medium text-gray-800 mb-1 sm:mb-2 uppercase tracking-wide line-clamp-2" style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}>
-                  {product.name}
-                </h3>
-                <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-                  {product.originalPrice && (
-                    <span className="text-gray-400 line-through text-xs sm:text-sm" style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}>
-                      ${product.originalPrice.toFixed(2)}
-                    </span>
-                  )}
-                  <span className="text-gray-900 font-medium text-sm sm:text-base" style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}>
-                    ${product.price.toFixed(2)}
-                  </span>
-                </div>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 
-      {/* Quick View Modal - ✅ ADDED onOpenCart prop */}
+      {/* Toast Notification */}
+      {toast && (
+        <Toast
+          productName={toast.productName}
+          productImage={toast.productImage}
+          action={toast.action}
+          onClose={() => setToast(null)}
+        />
+      )}
+
+      {/* Quick View Modal */}
       <QuickViewModal 
         product={selectedProduct}
         isOpen={isModalOpen}
         onClose={closeQuickView}
         onAddToCart={handleAddToCart}
-        onOpenCart={handleOpenCart} // ✅ This will make cart sidebar open automatically
+        onOpenCart={handleOpenCart}
       />
 
       {/* Cart Sidebar */}
@@ -344,6 +504,24 @@ const SatoshiCollection: React.FC = () => {
         isOpen={cartOpen}
         onClose={() => setCartOpen(false)}
       />
+
+      {/* Add animation for toast */}
+      <style jsx global>{`
+        @keyframes slide-in {
+          from {
+            transform: translateX(100%);
+            opacity: 0;
+          }
+          to {
+            transform: translateX(0);
+            opacity: 1;
+          }
+        }
+        
+        .animate-slide-in {
+          animation: slide-in 0.3s ease-out;
+        }
+      `}</style>
     </div>
   );
 };

@@ -13,6 +13,59 @@ interface OrderItem {
   image: string;
 }
 
+// Toast Component - ADD THIS
+interface ToastProps {
+  message: string;
+  type: 'success' | 'error' | 'info';
+  onClose: () => void;
+}
+
+const Toast: React.FC<ToastProps> = ({ message, type, onClose }) => {
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      onClose();
+    }, 4000);
+    return () => clearTimeout(timer);
+  }, [onClose]);
+
+  const bgColor = {
+    success: 'bg-green-500',
+    error: 'bg-red-500',
+    info: 'bg-blue-500'
+  }[type];
+
+  const icon = {
+    success: (
+      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+      </svg>
+    ),
+    error: (
+      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+      </svg>
+    ),
+    info: (
+      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+      </svg>
+    )
+  }[type];
+
+  return (
+    <div className="fixed top-20 right-4 z-9999 animate-slide-in">
+      <div className={`flex items-center gap-3 px-4 py-3 rounded-lg shadow-xl ${bgColor} text-white min-w-[320px] max-w-112.5`}>
+        <span className="shrink-0">{icon}</span>
+        <span className="flex-1 font-medium text-sm">{message}</span>
+        <button onClick={onClose} className="shrink-0 hover:opacity-80">
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  );
+};
 const CheckoutPage: React.FC = () => {
   const [email, setEmail] = useState('');
   const [country, setCountry] = useState('United States (US)');
@@ -31,7 +84,9 @@ const CheckoutPage: React.FC = () => {
   const [errors, setErrors] = useState<{[key: string]: string}>({});
   const [touched, setTouched] = useState<{[key: string]: boolean}>({});
   const [orderItems, setOrderItems] = useState<OrderItem[]>([]);
-
+// ADD these two state variables
+const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'info' } | null>(null);
+const [isSubmitting, setIsSubmitting] = useState(false);
   // Load cart items from localStorage
   useEffect(() => {
     const loadCart = () => {
@@ -131,67 +186,103 @@ const CheckoutPage: React.FC = () => {
   };
 
  const handleSubmit = async () => {
+  // Prevent double submission
+  if (isSubmitting) return;
+
   // Validation
-  const required = email && firstName && lastName && address && city && zipCode
+  const required = email && firstName && lastName && address && city && zipCode;
   if (!required) {
-    alert('Please fill required fields')
-    return
+    setToast({
+      message: 'Please fill in all required fields',
+      type: 'error'
+    });
+    return;
   }
 
-  // 1️⃣ Insert Order
-  const { data: order, error: orderError } = await supabase
-    .from('orders')
-    .insert([
-      {
-        email,
-        first_name: firstName,
-        last_name: lastName,
-        company,
-        address,
-        city,
-        state,
-        country,
-        zip_code: zipCode,
-        phone,
-        subtotal,
-        total
-      }
-    ])
-    .select()
-    .single()
+  setIsSubmitting(true);
+  setToast({
+    message: 'Processing your order...',
+    type: 'info'
+  });
 
-  if (orderError) {
-    console.error(orderError)
-    alert('Order failed')
-    return
+  try {
+    // 1️⃣ Insert Order
+    const { data: order, error: orderError } = await supabase
+      .from('orders')
+      .insert([
+        {
+          email,
+          first_name: firstName,
+          last_name: lastName,
+          company,
+          address,
+          city,
+          state,
+          country,
+          zip_code: zipCode,
+          phone,
+          subtotal,
+          total
+        }
+      ])
+      .select()
+      .single();
+
+    if (orderError) {
+      console.error(orderError);
+      setToast({
+        message: 'Failed to place order. Please try again.',
+        type: 'error'
+      });
+      setIsSubmitting(false);
+      return;
+    }
+
+    // 2️⃣ Insert Order Items
+    const items = orderItems.map(item => ({
+      order_id: order.id,
+      product_id: item.id,
+      name: item.name,
+      price: item.price,
+      quantity: item.quantity,
+      size: item.selectedSize,
+      image: item.image
+    }));
+
+    const { error: itemsError } = await supabase
+      .from('order_items')
+      .insert(items);
+
+    if (itemsError) {
+      console.error(itemsError);
+      setToast({
+        message: 'Failed to save order items. Please contact support.',
+        type: 'error'
+      });
+      setIsSubmitting(false);
+      return;
+    }
+
+    // 3️⃣ Success
+    setToast({
+      message: '🎉 Order placed successfully! Redirecting...',
+      type: 'success'
+    });
+
+    setTimeout(() => {
+      localStorage.removeItem('cart');
+      window.location.href = '/home';
+    }, 2000);
+
+  } catch (error) {
+    console.error('Checkout error:', error);
+    setToast({
+      message: 'An unexpected error occurred. Please try again.',
+      type: 'error'
+    });
+    setIsSubmitting(false);
   }
-
-  // 2️⃣ Insert Order Items
-  const items = orderItems.map(item => ({
-    order_id: order.id,
-    product_id: item.id,
-    name: item.name,
-    price: item.price,
-    quantity: item.quantity,
-    size: item.selectedSize,
-    image: item.image
-  }))
-
-  const { error: itemsError } = await supabase
-    .from('order_items')
-    .insert(items)
-
-  if (itemsError) {
-    console.error(itemsError)
-    alert('Order items failed')
-    return
-  }
-
-  // 3️⃣ Success
-  alert('Order placed successfully!')
-  localStorage.removeItem('cart')
-  window.location.href = '/home'
-}
+};
 
   return (
     <div className="min-h-screen bg-white">
@@ -579,12 +670,17 @@ const CheckoutPage: React.FC = () => {
                   </button>
                 </Link>
               
-                <button 
-                  onClick={handleSubmit}
-                  className="bg-black text-white px-12 py-4 rounded hover:bg-gray-800 transition font-normal text-base"
-                >
-                  Place Order
-                </button>
+              <button 
+  onClick={handleSubmit}
+  disabled={isSubmitting}
+  className={`px-12 py-4 rounded transition font-normal text-base ${
+    isSubmitting 
+      ? 'bg-gray-400 text-gray-200 cursor-not-allowed' 
+      : 'bg-black text-white hover:bg-gray-800'
+  }`}
+>
+  {isSubmitting ? 'Processing...' : 'Place Order'}
+</button>
               </div>
             </div>
 
@@ -700,6 +796,32 @@ const CheckoutPage: React.FC = () => {
         )}
       </div>
 
+{/* Toast Notification - ADD THIS before closing </div> */}
+{toast && (
+  <Toast
+    message={toast.message}
+    type={toast.type}
+    onClose={() => setToast(null)}
+  />
+)}
+
+{/* Animation CSS - ADD THIS */}
+<style jsx global>{`
+  @keyframes slide-in {
+    from {
+      transform: translateX(100%);
+      opacity: 0;
+    }
+    to {
+      transform: translateX(0);
+      opacity: 1;
+    }
+  }
+  
+  .animate-slide-in {
+    animation: slide-in 0.3s ease-out;
+  }
+`}</style>
       <style jsx>{`
         @keyframes slideDown {
           from {
@@ -716,6 +838,7 @@ const CheckoutPage: React.FC = () => {
         }
       `}</style>
     </div>
+    
   );
 };
 
